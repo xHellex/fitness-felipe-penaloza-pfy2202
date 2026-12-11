@@ -51,7 +51,8 @@ jobs:
           wait-on: http://localhost:4173
           browser: chrome
         env:
-          # Las fechas de vuelos se muestran en hora de Chile, igual que en el PC del autor
+          # La misma zona horaria que el PC del autor. La app ya muestra las fechas y calcula la semana
+          # en hora de Chile sin depender de esto; así las capturas de los fallos muestran la misma hora
           TZ: America/Santiago
       - name: Subir las capturas de los fallos
         if: failure()
