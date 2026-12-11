@@ -14,6 +14,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | Fecha | Paso | Pruebas de Jest | Stmts | Branch | Funcs | Lines | Umbral |
 | :--- | :--- | :-: | :-: | :-: | :-: | :-: | :-: |
 | 11-12-2026 | Arranque (F2) | 17 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 11-12-2026 | API REST, cliente y mensajes (F3) | 70 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -41,6 +42,39 @@ npm run e2e:abrir       # la interfaz de Cypress
 - **`FallaArranque`** es un componente de React: no se arma HTML a mano con `innerHTML`. Sus textos no usan términos técnicos; una prueba lo verifica con la lista de `test/lenguaje.js`.
 - **`registrarFallo(contexto, error)`** deja el fallo en la consola como aviso solo en desarrollo. En producción y en las pruebas no escribe nada. Reemplaza los `catch` vacíos.
 - **Peticiones sin simular** (`src/mocks/sinSimular.js`): en desarrollo, MSW avisa solo si una petición a la API (`…/api/…` o `…/graphql`) no está simulada, y deja pasar los archivos de Vite. En producción deja pasar todo en silencio. En las pruebas de Jest, una petición sin simular hace fallar la prueba.
+
+## API REST simulada
+
+MSW responde la API en el navegador (Service Worker) y en las pruebas de Jest (Node), con los mismos handlers (`src/mocks/handlers/rest.js`). Los datos están en `src/mocks/datos/entrenamientos.js`: 10 entrenamientos en 5 categorías.
+
+| Petición | Respuesta |
+| :--- | :--- |
+| `GET /api/entrenamientos` | `200` con la lista: `id`, `titulo`, `duracionMinutos`, `categoria`, `nivel` y `resumen` |
+| `GET /api/entrenamientos?categoria=fuerza` | `200` con la lista filtrada en el servidor |
+| `GET /api/entrenamientos?categoria=natacion` | `200 []`: categoría válida sin entrenamientos (estado vacío) |
+| `GET /api/entrenamientos/:id` | `200` con un entrenamiento, o `404 { mensaje }` si no existe |
+
+**Escenarios para probar los errores desde la interfaz** (modo demostración, en cualquiera de las dos rutas):
+
+| Parámetro | Respuesta | Qué ve la persona |
+| :--- | :--- | :--- |
+| `?simular=servidor` | `500 { mensaje }` | "El servicio tuvo un problema", con Reintentar |
+| `?simular=red` | Falla de conexión | "Sin conexión", con Reintentar |
+| `?simular=forma` | `200 { datos: 'inesperado' }` | "Recibimos información incompleta", sin Reintentar |
+
+**Cliente y errores.** `obtenerJSON` (`src/services/rest/clienteRest.js`) traduce cada falla a un `ErrorApi` con un tipo, y `src/services/mensajes.js` tiene una sola tabla con lo que ve la persona por tipo:
+
+| Tipo | Cuándo | Reintentar |
+| :--- | :--- | :-: |
+| `servidor` | Un 5xx, con o sin cuerpo JSON | Sí |
+| `red` | La petición no llega | Sí |
+| `no-encontrado` | Un 404 con el mensaje JSON de la API | No |
+| `sin-servicio` | Un 404 sin JSON: lo respondió el hosting porque la API simulada no está activa | No (se pide recargar) |
+| `respuesta` | Un cuerpo que no es JSON, una forma inesperada o un 4xx distinto de 404 | No |
+
+Cada tipo tiene un título, un detalle y una sugerencia **sin términos técnicos**: una prueba recorre todos los tipos con la lista de `test/lenguaje.js`. Aparte tiene una `ayudaTecnica`, que solo va al registro (`registrarErrorApi`, en la consola de desarrollo) y nunca a la pantalla.
+
+**La URL de la API** la arma `resolverBaseApi(base, origen)` (`src/services/rest/urlApi.js`), una función con prueba: funciona con la ruta base `/`, con la de GitHub Pages (`/fitness-felipe-penaloza-pfy2202/`) y con o sin barra final. `config/entorno.js` solo entrega la ruta base.
 
 ## Linting
 
