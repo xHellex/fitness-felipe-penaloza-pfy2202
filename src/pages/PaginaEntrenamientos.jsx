@@ -59,6 +59,7 @@ export default function PaginaEntrenamientos() {
             {accionVacio}
           </MensajeEstado>
         )}
+        {consulta.error && consulta.datos && <p className="text-sm text-slate-600">Mientras tanto, sigues viendo la lista anterior.</p>}
         {visibles?.length > 0 && <ListaEntrenamientos entrenamientos={visibles} busqueda={busquedaDetalle} origen={search} />}
       </section>
     </div>

@@ -19,6 +19,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 11-12-2026 | Hooks de lista y detalle (F5) | 132 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 11-12-2026 | Componentes (F6) | 186 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 11-12-2026 | Páginas, rutas y flujos de integración (F7) | 226 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 11-12-2026 | Esqueleto accesible y lista anterior con el error | 228 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -193,7 +194,7 @@ Los dos de REST se apoyan en `useRecursoRest`, que cancela la petición pendient
 - **`cargando`:** la primera vez, cuando no hay nada que mostrar. La interfaz muestra un esqueleto.
 - **`actualizando`:** se vuelve a pedir con datos a la vista (Reintentar, o cambiar de categoría en la lista). La interfaz mantiene los datos anteriores con el aviso "Actualizando…".
 
-En la lista, al cambiar de categoría se sigue viendo la lista anterior hasta que llega la nueva (`conservarDatos`). Si la nueva categoría falla, no queda a la vista la lista de otra categoría. En el detalle, cambiar de entrenamiento nunca muestra los datos del anterior.
+En la lista, al cambiar de categoría se sigue viendo la lista anterior hasta que llega la nueva (`conservarDatos`). Si la nueva categoría falla, la lista anterior sigue a la vista bajo el error, con el aviso "Mientras tanto, sigues viendo la lista anterior.", y Reintentar vuelve a "Actualizando…" sobre ella. En el detalle, cambiar de entrenamiento nunca muestra los datos del anterior.
 
 **El encabezado del detalle sin pedir nada.** Desde la lista, la página pasa a `useEntrenamiento` los datos de la tarjeta (`location.state`), y el encabezado aparece al instante, **sin ninguna petición REST**. `location.state` vive en `history.state`, así que también está al recargar y con Atrás o Adelante. Solo un enlace directo (escrito, pegado o desde un marcador) llega sin él, y entonces se pide `GET /api/entrenamientos/:id`. Los datos iniciales solo se usan si son del mismo `id` y tienen la forma esperada. Las pruebas cuentan las peticiones con `test/escuchas.js`.
 
@@ -231,9 +232,8 @@ En la lista, al cambiar de categoría se sigue viendo la lista anterior hasta qu
 | Recargar un detalle al que se llegó desde la lista | Lo mismo: `location.state` vive en `history.state` y sobrevive a la recarga; la caché de Apollo no | Título, duración y categoría | 0 REST + 1 GraphQL |
 | Abrir un detalle por enlace directo (escrito, pegado o desde un marcador) | "Cargando entrenamiento…" y esqueletos que cargan por separado | — | 1 REST + 1 GraphQL |
 | Volver a un detalle ya visitado, desde la lista o con Atrás y Adelante | Todo al instante, sin indicador | Todo el detalle (caché de Apollo) | **0** |
-| Reintentar después de un error | "Cargando entrenamientos…" en lugar del mensaje, y después los datos | — (si cambiar de categoría falla, no queda a la vista la lista de otra categoría) | 1 REST |
-
-Reintentar solo aparece cuando hay un error, y en ese momento no hay datos a la vista. Por eso en la interfaz no existe "reintentar con datos previos". El estado "Actualizando…" de una recarga con datos está probado en `useRecursoRest`.
+| Reintentar después de un error en la primera carga | El esqueleto y "Cargando entrenamientos…" en lugar del mensaje, y después los datos | — | 1 REST |
+| Reintentar con la lista anterior a la vista (falló el cambio de categoría) | El error con Reintentar encima de la lista anterior y "Mientras tanto, sigues viendo la lista anterior."; al reintentar, "Actualizando…" sobre la misma lista | La lista anterior, hasta que llega la nueva | 1 REST |
 
 **Comprobado en el navegador** (con pruebas temporales de Cypress, que se borraron):
 

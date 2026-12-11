@@ -8,9 +8,9 @@ import { registrarErrorApi } from '../services/mensajes.js'
  *   Con clave null no se pide nada (el encabezado del detalle que ya trae los datos de la lista).
  * - cargando: primera carga, sin nada que mostrar. actualizando: se recarga con datos a la vista.
  * - conservarDatos: al cambiar de clave se siguen mostrando los datos anteriores, con actualizando,
- *   hasta que llegan los nuevos (cambiar de categoría en la lista). Si la nueva clave falla, no se
- *   dejan a la vista los datos de la clave anterior.
- * - Si una recarga de la misma clave falla, se conservan los datos junto al error.
+ *   hasta que llegan los nuevos (cambiar de categoría en la lista). Si la nueva clave falla, los datos
+ *   anteriores quedan junto al error, y Reintentar vuelve a actualizando sobre ellos.
+ * - Sin conservarDatos, solo se conservan los de la misma clave (una recarga que falla).
  * - Al salir de la vista o cambiar de clave, la petición pendiente se cancela con AbortController.
  */
 export function useRecursoRest(clave, cargar, { conservarDatos = false } = {}) {
@@ -30,12 +30,12 @@ export function useRecursoRest(clave, cargar, { conservarDatos = false } = {}) {
         // Se canceló a propósito: no es un error
         if (error.name === 'AbortError') return
         registrarErrorApi(`Cargar ${clave}`, error)
-        setResultado((previo) => ({ clave, version, datos: previo.clave === clave ? previo.datos : null, error }))
+        setResultado((previo) => ({ clave, version, datos: previo.clave === clave || conservarDatos ? previo.datos : null, error }))
       },
     )
 
     return () => control.abort()
-  }, [clave, version])
+  }, [clave, version, conservarDatos])
 
   const mismoRecurso = resultado.clave === clave
   const pendiente = clave !== null && (!mismoRecurso || resultado.version !== version)

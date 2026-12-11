@@ -35,6 +35,19 @@ describe('useRecursoRest · cargando (primera vez, sin datos)', () => {
     rerender({ clave: 'entrenamiento:carrera-suave' })
     expect(result.current).toMatchObject({ cargando: true, actualizando: false, datos: null })
   })
+
+  test('sin conservarDatos, si la nueva clave falla queda solo el error, sin los datos del recurso anterior', async () => {
+    const nueva = diferida()
+    const cargar = jest.fn().mockResolvedValueOnce({ id: 'tabata-express' }).mockReturnValueOnce(nueva.promesa)
+    const { result, rerender } = renderHook(({ clave }) => useRecursoRest(clave, cargar), {
+      initialProps: { clave: 'entrenamiento:tabata-express' },
+    })
+    await waitFor(() => expect(result.current.datos).toEqual({ id: 'tabata-express' }))
+
+    rerender({ clave: 'entrenamiento:carrera-suave' })
+    await act(async () => nueva.rechazar(new ErrorApi('servidor')))
+    expect(result.current).toMatchObject({ datos: null, error: expect.objectContaining({ tipo: 'servidor' }) })
+  })
 })
 
 describe('useRecursoRest · actualizando (con datos previos visibles)', () => {
@@ -69,7 +82,7 @@ describe('useRecursoRest · actualizando (con datos previos visibles)', () => {
     expect(result.current).toMatchObject({ cargando: false, actualizando: false, datos: ['fuerza'] })
   })
 
-  test('con conservarDatos, si la nueva clave falla no deja a la vista los datos de la clave anterior', async () => {
+  test('con conservarDatos, si la nueva clave falla conserva los datos anteriores junto al error', async () => {
     const nueva = diferida()
     const cargar = jest.fn().mockResolvedValueOnce(['todas']).mockReturnValueOnce(nueva.promesa)
     const { result, rerender } = renderHook(({ clave }) => useRecursoRest(clave, cargar, { conservarDatos: true }), {
@@ -79,7 +92,7 @@ describe('useRecursoRest · actualizando (con datos previos visibles)', () => {
 
     rerender({ clave: 'entrenamientos:fuerza' })
     await act(async () => nueva.rechazar(new ErrorApi('red')))
-    expect(result.current).toMatchObject({ actualizando: false, datos: null, error: expect.objectContaining({ tipo: 'red' }) })
+    expect(result.current).toMatchObject({ actualizando: false, datos: ['todas'], error: expect.objectContaining({ tipo: 'red' }) })
   })
 })
 

@@ -121,4 +121,27 @@ describe('escenarios de carga', () => {
     expect(await screen.findAllByTestId('tarjeta-entrenamiento')).toHaveLength(entrenamientos.length)
     expect(peticiones).toEqual({ rest: 1, graphql: 0 })
   })
+
+  test('reintentar con la lista anterior a la vista: el error encima de la lista y "Actualizando…" al reintentar (1 REST)', async () => {
+    const { usuario } = renderizarApp('/entrenamientos')
+    await screen.findAllByTestId('tarjeta-entrenamiento')
+    servidor.use(http.get('*/api/entrenamientos', () => HttpResponse.json({ mensaje: 'No responde.' }, { status: 500 }), { once: true }))
+    await usuario.selectOptions(screen.getByRole('combobox', { name: 'Categoría' }), 'Fuerza')
+
+    const alerta = await screen.findByRole('alert')
+    expect(screen.getAllByTestId('tarjeta-entrenamiento')).toHaveLength(entrenamientos.length)
+    expect(screen.getByText('Mientras tanto, sigues viendo la lista anterior.')).toBeVisible()
+
+    const peticiones = contarPeticiones()
+    const liberar = retenerSiguienteLista()
+    await usuario.click(within(alerta).getByRole('button', { name: 'Reintentar' }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByText('Mientras tanto, sigues viendo la lista anterior.')).not.toBeInTheDocument()
+    expect(screen.getByText('Actualizando…')).toBeVisible()
+    expect(screen.getAllByTestId('tarjeta-entrenamiento')).toHaveLength(entrenamientos.length)
+
+    liberar()
+    await waitFor(() => expect(screen.getAllByTestId('tarjeta-entrenamiento')).toHaveLength(3))
+    expect(peticiones).toEqual({ rest: 1, graphql: 0 })
+  })
 })
