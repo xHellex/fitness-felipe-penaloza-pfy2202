@@ -32,10 +32,10 @@ describe('ListaEntrenamientos', () => {
     expect(tarjetas.map((tarjeta) => within(tarjeta).getByRole('heading').textContent)).toEqual(['Carrera suave', 'Piernas y glúteos', 'Movilidad de caderas'])
   })
 
-  test('el esqueleto reserva el lugar de las tarjetas sin texto ni elementos para los lectores de pantalla', () => {
+  test('el esqueleto es un estado con nombre accesible y texto visible, y sus bloques no se anuncian', () => {
     render(<EsqueletoLista />)
 
-    expect(document.body).not.toHaveTextContent(/\S/)
+    expect(screen.getByRole('status', { name: 'Cargando entrenamientos…' })).toHaveTextContent('Cargando entrenamientos…')
     expect(screen.queryAllByRole('listitem')).toHaveLength(0)
   })
 })

@@ -17,11 +17,16 @@ export default function ListaEntrenamientos({ entrenamientos, busqueda, origen }
   )
 }
 
-/** Lo que ocupa la lista mientras carga por primera vez. */
+const TEXTO_CARGANDO = 'Cargando entrenamientos…'
+
+/** La primera carga de la lista: un estado con nombre y texto visible, y bloques grises que no se anuncian. */
 export function EsqueletoLista() {
   return (
-    <div className={grilla}>
-      {Array.from({ length: 6 }, (_, indice) => <Esqueleto key={indice} className="h-52 w-full rounded-2xl" />)}
+    <div role="status" aria-label={TEXTO_CARGANDO} className="flex flex-col gap-4">
+      <p className="text-sm font-semibold text-slate-600">{TEXTO_CARGANDO}</p>
+      <div className={grilla}>
+        {Array.from({ length: 6 }, (_, indice) => <Esqueleto key={indice} className="h-52 w-full rounded-2xl" />)}
+      </div>
     </div>
   )
 }

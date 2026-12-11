@@ -51,10 +51,14 @@ export default function PaginaEntrenamientos() {
       </div>
       <FiltroCategorias categorias={CATEGORIAS} categoria={categoria} onCategoria={elegirCategoria} texto={texto} onTexto={setTexto} />
       <section aria-label="Resultados" aria-busy={consulta.cargando || consulta.actualizando} className="flex flex-col gap-4">
-        <MensajeEstado consulta={consulta} textoCargando="Cargando entrenamientos…" vacio={textoVacio !== null} textoVacio={textoVacio}>
-          {accionVacio}
-        </MensajeEstado>
-        {consulta.cargando && <EsqueletoLista />}
+        {/* El esqueleto ya es el aviso de carga: un solo estado para los lectores de pantalla */}
+        {consulta.cargando ? (
+          <EsqueletoLista />
+        ) : (
+          <MensajeEstado consulta={consulta} vacio={textoVacio !== null} textoVacio={textoVacio}>
+            {accionVacio}
+          </MensajeEstado>
+        )}
         {visibles?.length > 0 && <ListaEntrenamientos entrenamientos={visibles} busqueda={busquedaDetalle} origen={search} />}
       </section>
     </div>

@@ -34,7 +34,7 @@ describe('escenarios de carga', () => {
     const peticiones = contarPeticiones()
     renderizarApp('/entrenamientos')
 
-    expect(screen.getByRole('status')).toHaveTextContent('Cargando entrenamientos…')
+    expect(screen.getByRole('status', { name: 'Cargando entrenamientos…' })).toHaveTextContent('Cargando entrenamientos…')
     expect(screen.queryByTestId('tarjeta-entrenamiento')).not.toBeInTheDocument()
     expect(await screen.findAllByTestId('tarjeta-entrenamiento')).toHaveLength(entrenamientos.length)
     expect(peticiones).toEqual({ rest: 1, graphql: 0 })
@@ -115,7 +115,7 @@ describe('escenarios de carga', () => {
     const liberar = retenerSiguienteLista()
     await usuario.click(within(alerta).getByRole('button', { name: 'Reintentar' }))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('Cargando entrenamientos…')
+    expect(screen.getByRole('status', { name: 'Cargando entrenamientos…' })).toHaveTextContent('Cargando entrenamientos…')
 
     liberar()
     expect(await screen.findAllByTestId('tarjeta-entrenamiento')).toHaveLength(entrenamientos.length)
