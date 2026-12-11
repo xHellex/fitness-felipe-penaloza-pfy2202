@@ -315,6 +315,12 @@ Se mide todo `src/`, también los archivos que ninguna prueba importa. Solo se e
 | `src/mocks/browser.js` | Crea el worker de MSW, que solo existe en el navegador | En Jest se usa `src/mocks/node.js` (`setupServer`) con **los mismos handlers**, que sí se miden. Las pruebas de Cypress usan el worker real |
 | `src/config/entorno.js` | Lee `import.meta.env` de Vite, que Jest no entiende. En las pruebas se reemplaza por `test/entorno.jest.js`, así que nunca se ejecuta | Contiene **solo lecturas** de `import.meta.env`, sin lógica. Cualquier valor que se calcule a partir del entorno va en una función que recibe el entorno como parámetro y tiene su prueba |
 
+**Revisión de cobertura (F9).** `npm run test:coverage` da **100 % en las cuatro métricas**: 525 de 525 sentencias, 371 de 371 ramas, 173 de 173 funciones y 438 de 438 líneas. No hay ramas inalcanzables que documentar, ni comentarios `istanbul ignore` en el código: las únicas exclusiones son los 3 archivos de la tabla.
+
+**El umbral del 90 % corta.** Como la cobertura real es 100 %, no se puede probar fijando un umbral por encima del valor real. Por eso se probó al revés, sin tocar `jest.config.js`: se agregó un archivo temporal con 70 funciones sin pruebas. Con las 300 pruebas pasando, Jest informó que las sentencias (78,94 %), las líneas (86,22 %) y las funciones (71,19 %) no alcanzaban el 90 %, y `npm run test:coverage` terminó con el código 1. Así falla también el job de GitHub Actions, que corre ese mismo comando. Sin el archivo, el código volvió a 0.
+
+**Cobertura no es calidad.** El 100 % solo dice que cada línea se ejecutó en alguna prueba, no que una prueba falle si esa línea se rompe. Eso se comprueba aparte, rompiendo el código a propósito (ver [Cómo se comprobó que las pruebas detectan errores](#cómo-se-comprobó-que-las-pruebas-detectan-errores)): varias líneas cubiertas no hacían fallar ninguna prueba hasta que se corrigieron las pruebas.
+
 ## Solución de problemas
 
 **En la consola aparece `The FetchEvent for "http://localhost:5173/" resulted in a network error response` y `Failed to fetch` en `mockServiceWorker.js`.** Pasa al reiniciar el servidor de desarrollo de Vite con la app abierta. El Service Worker de MSW deja pasar a la red las peticiones que no son de la API, como la de la propia página. Si en ese momento Vite se está reiniciando, la petición no encuentra servidor y el navegador la informa como un error. No es un error de la aplicación: con el servidor ya levantado no se repite. Si aparece, recarga la página cuando `npm run dev` termine de arrancar.
