@@ -1,4 +1,5 @@
 import { ErrorApi } from '../mensajes.js'
+import { esEnteroPositivo, esTexto } from '../validacion.js'
 import { obtenerJSON } from './clienteRest.js'
 
 /*
@@ -6,10 +7,7 @@ import { obtenerJSON } from './clienteRest.js'
  * si el servidor cambia el contrato, se informa un error claro en vez de romper un componente.
  */
 
-const esTexto = (valor) => typeof valor === 'string' && valor.length > 0
-const esMinutos = (valor) => Number.isInteger(valor) && valor > 0
-
-const esEntrenamiento = (e) => esTexto(e?.id) && esTexto(e.titulo) && esMinutos(e.duracionMinutos)
+const esEntrenamiento = (e) => esTexto(e?.id) && esTexto(e.titulo) && esEnteroPositivo(e.duracionMinutos)
   && esTexto(e.categoria) && esTexto(e.nivel)
 
 function validar(datos, esValido) {

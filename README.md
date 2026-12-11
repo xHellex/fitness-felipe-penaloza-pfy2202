@@ -15,6 +15,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | :--- | :--- | :-: | :-: | :-: | :-: | :-: | :-: |
 | 11-12-2026 | Arranque (F2) | 17 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 11-12-2026 | API REST, cliente y mensajes (F3) | 70 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 11-12-2026 | API GraphQL, Apollo y validaciones compartidas (F4) | 107 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -52,7 +53,7 @@ MSW responde la API en el navegador (Service Worker) y en las pruebas de Jest (N
 | `GET /api/entrenamientos` | `200` con la lista: `id`, `titulo`, `duracionMinutos`, `categoria`, `nivel` y `resumen` |
 | `GET /api/entrenamientos?categoria=fuerza` | `200` con la lista filtrada en el servidor |
 | `GET /api/entrenamientos?categoria=natacion` | `200 []`: categoría válida sin entrenamientos (estado vacío) |
-| `GET /api/entrenamientos/:id` | `200` con un entrenamiento, o `404 { mensaje }` si no existe |
+| `GET /api/entrenamientos/:id` | `200` con **los mismos campos de la lista** (nunca los ejercicios ni las calorías, que son de GraphQL), o `404 { mensaje }` si no existe. Una prueba revisa los campos de cada entrenamiento |
 
 **Escenarios para probar los errores desde la interfaz** (modo demostración, en cualquiera de las dos rutas):
 
@@ -75,6 +76,82 @@ MSW responde la API en el navegador (Service Worker) y en las pruebas de Jest (N
 Cada tipo tiene un título, un detalle y una sugerencia **sin términos técnicos**: una prueba recorre todos los tipos con la lista de `test/lenguaje.js`. Aparte tiene una `ayudaTecnica`, que solo va al registro (`registrarErrorApi`, en la consola de desarrollo) y nunca a la pantalla.
 
 **La URL de la API** la arma `resolverBaseApi(base, origen)` (`src/services/rest/urlApi.js`), una función con prueba: funciona con la ruta base `/`, con la de GitHub Pages (`/fitness-felipe-penaloza-pfy2202/`) y con o sin barra final. `config/entorno.js` solo entrega la ruta base.
+
+## API GraphQL simulada
+
+El detalle de un entrenamiento (ejercicios, series, repeticiones o tiempo, y calorías) llega por GraphQL con **Apollo Client 4**. MSW responde la operación `DetalleEntrenamiento` en cualquier ruta que termine en `/graphql` (`src/mocks/handlers/graphql.js`), con los datos de `src/mocks/datos/detalles.js`.
+
+```graphql
+type Ejercicio {
+  id: ID!
+  nombre: String!
+  series: Int!
+  repeticiones: Int          # null si el ejercicio es por tiempo
+  duracionSegundos: Int      # null si es por repeticiones
+  descansoSegundos: Int!
+  calorias: Int!
+  musculos: [String!]!
+}
+
+type Entrenamiento {
+  id: ID!
+  titulo: String!
+  categoria: String!
+  descripcion: String!
+  equipamiento: [String!]!
+  caloriasTotales: Int!
+  ejercicios: [Ejercicio!]!
+}
+
+type Query {
+  entrenamiento(id: ID!): Entrenamiento
+}
+```
+
+La consulta (`src/services/graphql/operaciones.js`) pide solo los campos que usa la interfaz:
+
+```graphql
+query DetalleEntrenamiento($id: ID!) {
+  entrenamiento(id: $id) {
+    id titulo categoria descripcion equipamiento caloriasTotales
+    ejercicios { id nombre series repeticiones duracionSegundos descansoSegundos calorias musculos }
+  }
+}
+```
+
+| Caso | Respuesta | Qué significa |
+| :--- | :--- | :--- |
+| Un `id` de la lista | `{ data: { entrenamiento: {...} } }`, con `__typename` en cada objeto | El detalle |
+| `estiramientos-oficina` | `ejercicios: []` y `caloriasTotales: 0` | Estado vacío del detalle |
+| Un `id` inexistente | `{ data: { entrenamiento: null } }` (status 200) | `no-encontrado`, sin Reintentar |
+| Encabezado `x-simular: graphql` | `{ errors: [{ message, extensions: { code: 'SERVICIO_NO_DISPONIBLE' } }] }` | Error GraphQL, con Reintentar |
+
+**Coherencia de los datos**, cada regla con su prueba:
+
+- **El mismo `id` en las dos APIs (prueba cruzada):** la prueba pide la lista a la API REST y consulta en GraphQL cada entrenamiento, que debe tener el mismo `id`, título y categoría.
+- **`caloriasTotales` es la suma de las calorías de los ejercicios.** El handler la calcula, así que no se puede desalinear de los datos. Una prueba lo comprueba en todos los entrenamientos y `interpretarDetalle` rechaza una respuesta que no cumpla.
+- **Exactamente uno de `repeticiones` o `duracionSegundos`:** un ejercicio es por repeticiones (`3 × 12`) o por tiempo (`3 × 45 s`), nunca ambos ni ninguno. Una prueba lo revisa en todos los ejercicios y comprueba que hay de los dos tipos.
+- **Los ids de los ejercicios no se repiten**, porque Apollo guarda en su caché un objeto por `__typename` e `id`.
+
+**Validación y errores.** `interpretarDetalle` (`src/services/graphql/detalle.js`) valida la forma antes de entregarla a la interfaz. `traducirErrorGraphql` (`src/services/graphql/errores.js`) traduce los errores de Apollo a **la misma tabla de mensajes de REST**, así la interfaz muestra un solo formato y aplica la misma regla de Reintentar. Las pruebas usan los errores reales de Apollo, provocados con MSW:
+
+| Lo que pasa | Error de Apollo | Tipo | Reintentar |
+| :--- | :--- | :--- | :-: |
+| La respuesta trae `errors` | `CombinedGraphQLErrors` | `servidor` | Sí |
+| Un status 5xx | `ServerError` | `servidor` | Sí |
+| La red caída | Falla del `fetch` | `red` | Sí |
+| 404 o 405 (en Pages, sin la API simulada, `/graphql` no existe o no acepta POST) | `ServerError` | `sin-servicio` | No |
+| Un 200 que no es JSON | `ServerParseError` | `respuesta` | No |
+| `entrenamiento: null` | (no es error de Apollo; lo detecta `interpretarDetalle`) | `no-encontrado` | No |
+
+**Un cliente Apollo nuevo por prueba.** `crearClienteApollo()` entrega un cliente con su propia caché cada vez. Una prueba muestra por qué: un cliente ya usado responde desde su caché sin hacer ninguna petición, aunque el servicio esté caído, mientras que un cliente nuevo sí pide los datos y recibe el error.
+
+## Cómo se comprobó que las pruebas detectan errores
+
+Que una prueba pase no basta: también tiene que **fallar si el código se rompe**. En cada paso, un script cambia una línea del código a propósito, corre Jest y restaura el archivo. Cada cambio debe hacer fallar al menos una prueba. En F3 se rompieron 11 cosas y en F4, 20; al final todas fallaron, pero dos solo después de corregir las pruebas:
+
+- **La validación de la duración (F3).** Se quitó la validación de `duracionMinutos` del servicio REST y ninguna prueba falló. La prueba usaba un entrenamiento con el título vacío **y** la duración como texto (`'30'`), así que el servicio lo rechazaba igual, por el título. Se separó en un caso por campo, más un caso válido, y ahora quitar cualquier validación hace fallar su prueba. La regla quedó comentada en las pruebas: **un caso inválido rompe una sola regla**.
+- **Duraciones de 0, negativas o con decimales (F4).** Se cambió la validación de enteros positivos por `Number.isFinite`, y ninguna prueba falló: solo se probaba `'30'`, que las dos rechazan. Se agregaron pruebas para las validaciones compartidas (`src/services/validacion.test.js`) con `0`, `-5`, `2.5`, `'30'` y `NaN`.
 
 ## Linting
 

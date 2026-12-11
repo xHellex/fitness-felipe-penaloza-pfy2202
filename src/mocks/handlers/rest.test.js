@@ -62,6 +62,14 @@ describe('GET /api/entrenamientos/:id', () => {
     expect(await respuesta.json()).toEqual(entrenamientos.find((item) => item.id === 'tabata-express'))
   })
 
+  test('entrega solo los campos de la lista, nunca los ejercicios ni las calorías (esos son de GraphQL)', async () => {
+    for (const { id } of entrenamientos) {
+      const item = await (await fetch(`${API}/${id}`)).json()
+
+      expect(Object.keys(item).sort()).toEqual(['categoria', 'duracionMinutos', 'id', 'nivel', 'resumen', 'titulo'])
+    }
+  })
+
   test('responde 404 con un mensaje para la persona si no existe', async () => {
     const respuesta = await fetch(`${API}/no-existe`)
     const { mensaje } = await respuesta.json()
