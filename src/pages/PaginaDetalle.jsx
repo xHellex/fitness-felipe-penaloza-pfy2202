@@ -1,10 +1,12 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 import Esqueleto from '../components/atoms/Esqueleto.jsx'
 import Icono from '../components/atoms/Icono.jsx'
 import Insignia from '../components/atoms/Insignia.jsx'
+import BotonAccion from '../components/molecules/BotonAccion.jsx'
 import MensajeEstado from '../components/molecules/MensajeEstado.jsx'
 import DetalleEjercicios, { EsqueletoEjercicios } from '../components/organisms/DetalleEjercicios.jsx'
+import { useAccionesPlan, usePlan } from '../context/contextosPlan.js'
 import { useDetalleEntrenamiento } from '../hooks/useDetalleEntrenamiento.js'
 import { useEntrenamiento } from '../hooks/useEntrenamiento.js'
 import { useTituloPagina } from '../hooks/useTituloPagina.js'
@@ -69,6 +71,7 @@ function ContenidoDetalle({ simular }) {
                 <p className="text-slate-600">{encabezado.datos.resumen}</p>
               </>
             )}
+            <AgregarAlPlan encabezado={encabezado.datos} detalle={ejercicios.detalle} />
           </section>
 
           <section aria-labelledby={idEjercicios} aria-busy={ejercicios.cargando || ejercicios.actualizando} className="flex flex-col gap-4">
@@ -82,5 +85,30 @@ function ContenidoDetalle({ simular }) {
         </>
       )}
     </article>
+  )
+}
+
+/**
+ * "Agregar al plan" necesita la duración (REST) y las calorías (GraphQL): aparece cuando están los dos.
+ * El <output> existe desde el principio para que el aviso se anuncie al agregar.
+ */
+function AgregarAlPlan({ encabezado, detalle }) {
+  const { entrenamientos } = usePlan()
+  const { agregar } = useAccionesPlan()
+  const [anuncio, setAnuncio] = useState('')
+  const listo = encabezado && detalle
+  const enPlan = listo && entrenamientos.some(({ id }) => id === encabezado.id)
+
+  const alAgregar = () => {
+    agregar({ ...encabezado, caloriasTotales: detalle.caloriasTotales })
+    setAnuncio(`Agregaste ${encabezado.titulo} a tu plan.`)
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      {listo && <BotonAccion accion={enPlan ? 'enPlan' : 'agregar'} nombre={encabezado.titulo} onClick={alAgregar} />}
+      {enPlan && <Link to="/mi-plan" className="font-semibold text-pulso-700">Ver mi plan</Link>}
+      <output className="text-sm font-semibold text-emerald-800">{anuncio}</output>
+    </div>
   )
 }

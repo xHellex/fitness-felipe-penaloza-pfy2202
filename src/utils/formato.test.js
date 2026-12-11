@@ -1,5 +1,5 @@
 import { CATEGORIAS, nombreCategoria, nombreNivel } from './catalogo.js'
-import { contar, formatearCalorias, formatearMinutos, formatearSegundos, normalizarTexto } from './formato.js'
+import { contar, formatearCalorias, formatearFecha, formatearMinutos, formatearSegundos, formatearSemana, normalizarTexto } from './formato.js'
 
 describe('formatos', () => {
   test('minutos: menos de una hora, horas justas y horas con minutos', () => {
@@ -26,6 +26,18 @@ describe('catálogo', () => {
     expect(nombreCategoria('boxeo')).toBe('boxeo')
     expect(nombreNivel('intermedio')).toBe('Intermedio')
     expect(nombreNivel('experto')).toBe('experto')
+  })
+})
+
+describe('fechas en hora de Chile', () => {
+  test('formatearFecha muestra el día y la hora de Chile, aunque en UTC ya sea otro día', () => {
+    expect(formatearFecha('2026-12-07T02:59:00.000Z')).toBe('domingo 6 de diciembre, 23:59')
+    expect(formatearFecha('2026-07-06T04:00:00.000Z')).toBe('lunes 6 de julio, 00:00')
+  })
+
+  test('formatearSemana muestra de lunes a domingo, también si la semana cruza el año', () => {
+    expect(formatearSemana('2026-12-07')).toBe('del lunes 7 al domingo 13 de diciembre')
+    expect(formatearSemana('2026-12-28')).toBe('del lunes 28 de diciembre al domingo 3 de enero')
   })
 })
 

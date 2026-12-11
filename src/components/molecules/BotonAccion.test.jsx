@@ -4,12 +4,15 @@ import { ACCIONES } from '../../utils/acciones.js'
 import BotonAccion from './BotonAccion.jsx'
 
 describe('BotonAccion', () => {
-  test.each(['agregar', 'registrar'])('"%s" muestra el texto de ACCIONES y responde al clic', async (accion) => {
+  test.each(['agregar', 'registrar'])('"%s" muestra el texto de ACCIONES, se nombra con el entrenamiento y responde al clic', async (accion) => {
     const usuario = userEvent.setup()
     const onClick = jest.fn()
     render(<BotonAccion accion={accion} nombre="Tabata express" onClick={onClick} />)
 
-    await usuario.click(screen.getByRole('button', { name: ACCIONES[accion].texto }))
+    // En Mi plan hay un "Registrar sesión" por fila: el nombre accesible dice de qué entrenamiento es
+    const boton = screen.getByRole('button', { name: `${ACCIONES[accion].texto}: Tabata express` })
+    expect(boton).toHaveTextContent(ACCIONES[accion].texto)
+    await usuario.click(boton)
     expect(onClick).toHaveBeenCalledTimes(1)
   })
 
@@ -18,7 +21,7 @@ describe('BotonAccion', () => {
     const onClick = jest.fn()
     render(<BotonAccion accion="enPlan" nombre="Tabata express" onClick={onClick} />)
 
-    const boton = screen.getByRole('button', { name: 'En tu plan' })
+    const boton = screen.getByRole('button', { name: 'En tu plan: Tabata express' })
     expect(boton).toBeDisabled()
     await usuario.click(boton)
     expect(onClick).not.toHaveBeenCalled()

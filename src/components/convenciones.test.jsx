@@ -8,10 +8,14 @@ import { ErrorApi, MENSAJES } from '../services/mensajes.js'
 import { ACCIONES } from '../utils/acciones.js'
 import { CATEGORIAS } from '../utils/catalogo.js'
 import BotonAccion from './molecules/BotonAccion.jsx'
+import DialogoConfirmacion from './molecules/DialogoConfirmacion.jsx'
 import FiltroCategorias from './molecules/FiltroCategorias.jsx'
 import MensajeEstado from './molecules/MensajeEstado.jsx'
+import ResumenProgreso from './molecules/ResumenProgreso.jsx'
 import DetalleEjercicios, { EsqueletoEjercicios } from './organisms/DetalleEjercicios.jsx'
+import HistorialSesiones from './organisms/HistorialSesiones.jsx'
 import ListaEntrenamientos, { EsqueletoLista } from './organisms/ListaEntrenamientos.jsx'
+import PlanSemanal from './organisms/PlanSemanal.jsx'
 import FallaArranque from './templates/FallaArranque.jsx'
 import PlantillaSitio from './templates/PlantillaSitio.jsx'
 
@@ -57,6 +61,13 @@ const VISTAS = [
     <MensajeEstado key="a" consulta={{ actualizando: true }} />,
     ...Object.keys(MENSAJES).map((tipo) => <MensajeEstado key={tipo} consulta={{ error: new ErrorApi(tipo), recargar: jest.fn() }} />),
   ]],
+  ['el plan, el progreso, el historial (con y sin sesiones) y el diálogo de confirmación', [
+    conRouter(<PlanSemanal entrenamientos={[{ id: 'a', titulo: 'Carrera suave', duracionMinutos: 30, caloriasTotales: 250 }]} onRegistrar={jest.fn()} onQuitar={jest.fn()} />),
+    <ResumenProgreso key="r" progreso={{ semana: '2026-12-07', sesiones: 1, minutos: 30, calorias: 250 }} />,
+    <HistorialSesiones key="h" sesiones={[{ entrenamientoId: 'a', titulo: 'Carrera suave', minutos: 30, calorias: 250, fecha: '2026-12-08T12:00:00.000Z' }]} />,
+    <HistorialSesiones key="v" sesiones={[]} />,
+    <DialogoConfirmacion key="d" abierto titulo="¿Vaciar tu plan?" textoConfirmar="Vaciar plan" onConfirmar={jest.fn()} onCancelar={jest.fn()}>Se quitarán.</DialogoConfirmacion>,
+  ]],
   ['los avisos de arranque', [<FallaArranque key="s" motivo="servicio" />, <FallaArranque key="n" motivo="navegador" />]],
 ]
 
@@ -76,6 +87,6 @@ describe('convenciones de los componentes', () => {
       [...fs.readFileSync(path.join(carpeta, archivo), 'utf8').matchAll(/data-testid="([^"]+)"/g)].map((coincidencia) => coincidencia[1]),
     )
 
-    expect(usados.sort()).toEqual(['fila-ejercicio', 'tarjeta-entrenamiento'])
+    expect(usados.sort()).toEqual(['fila-ejercicio', 'fila-plan', 'fila-sesion', 'tarjeta-entrenamiento'])
   })
 })

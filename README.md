@@ -20,6 +20,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 11-12-2026 | Componentes (F6) | 186 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 11-12-2026 | Páginas, rutas y flujos de integración (F7) | 226 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 11-12-2026 | Esqueleto accesible y lista anterior con el error | 228 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 11-12-2026 | Mi plan: registrar y seguir (F8) | 293 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -157,15 +158,15 @@ Organizados con diseño atómico en `src/components/`, con Tailwind CSS 4 (la pa
 | Nivel | Componentes |
 | :--- | :--- |
 | Átomos | `Boton`, `Icono` (SVG propios), `Insignia`, `Esqueleto` |
-| Moléculas | `TarjetaEntrenamiento`, `FilaEjercicio`, `MensajeEstado`, `FiltroCategorias`, `BotonAccion` |
-| Organismos | `CabeceraSitio`, `PieSitio`, `ListaEntrenamientos`, `DetalleEjercicios` |
+| Moléculas | `TarjetaEntrenamiento`, `FilaEjercicio`, `MensajeEstado`, `FiltroCategorias`, `BotonAccion`, `ResumenProgreso`, `DialogoConfirmacion` |
+| Organismos | `CabeceraSitio`, `PieSitio`, `ListaEntrenamientos`, `DetalleEjercicios`, `PlanSemanal`, `HistorialSesiones` |
 | Plantillas | `PlantillaSitio` (salto al contenido, cabecera, aviso del modo demostración, contenido y pie), `FallaArranque` |
 
 **Regla de separación:** las moléculas y los organismos solo reciben props; las páginas coordinan los datos con los hooks; los hooks usan los servicios; y solo los servicios conocen `fetch` y Apollo.
 
 - **`MensajeEstado`** muestra los cuatro estados de una sección con el mismo criterio en toda la app. Con **cargando** (la primera vez, sin datos) muestra un aviso visible junto al esqueleto. En la lista, el aviso es el propio esqueleto (`EsqueletoLista`, con `role="status"`), para que haya un solo estado que anunciar. Con **actualizando** (con datos a la vista) muestra **"Actualizando…" visible**, no solo para lectores de pantalla. Con **error** muestra el título y la sugerencia de la tabla de mensajes, y Reintentar solo si el tipo lo permite. Con **vacío** muestra un título, un detalle y una acción. Cada estado tiene su prueba.
 - **`FilaEjercicio`** muestra las series en los dos formatos: `3 × 12` por repeticiones o `3 × 45 s` por tiempo (`1 × 20 min` si pasa del minuto). Como el "×" se lee raro en voz alta, los lectores de pantalla reciben la frase completa ("3 series de 12 repeticiones"). Las dos ramas están probadas, con el singular y el caso sin descanso.
-- **`BotonAccion`** toma los textos, los íconos y los estados de **`ACCIONES` (`src/utils/acciones.js`), su única fuente**: "Agregar al plan", "En tu plan" (deshabilitado), "Registrar sesión" y "Quitar del plan".
+- **`BotonAccion`** toma los textos, los íconos y los estados de **`ACCIONES` (`src/utils/acciones.js`), su única fuente**: "Agregar al plan", "En tu plan" (deshabilitado), "Registrar sesión" y "Quitar del plan". El nombre accesible incluye siempre el entrenamiento ("Registrar sesión: Tabata express").
 - **Botones de solo ícono con `aria-label`:** "Quitar del plan: *entrenamiento*" y "Borrar la búsqueda". Las pruebas los encuentran por ese nombre.
 - **`TarjetaEntrenamiento`** es un enlace en toda su superficie y lleva sus datos en `location.state`, para que el encabezado del detalle aparezca sin otra petición.
 - **El aviso del modo demostración** describe la falla en palabras de la persona ("el servicio caído") en vez del valor técnico de `?simular=`. "Salir del modo demostración" quita solo ese parámetro, sobre una copia de los parámetros.
@@ -173,7 +174,7 @@ Organizados con diseño atómico en `src/components/`, con Tailwind CSS 4 (la pa
 **Convenciones con prueba** (`src/components/convenciones.test.jsx`):
 
 - **Sin términos técnicos en los textos fijos:** se renderiza cada componente en cada uno de sus estados y se revisan el texto visible y los atributos que leen los lectores de pantalla (`aria-label`, `title`, `placeholder`, `alt`) con la lista de `test/lenguaje.js`.
-- **`data-testid` solo en lo que se repite:** las tarjetas (`tarjeta-entrenamiento`) y las filas de ejercicios (`fila-ejercicio`). Todo lo demás se busca por su rol y su texto. La prueba revisa todos los componentes y falla si aparece otro `data-testid`.
+- **`data-testid` solo en lo que se repite:** las tarjetas (`tarjeta-entrenamiento`) y las filas de ejercicios (`fila-ejercicio`), del plan (`fila-plan`) y del historial (`fila-sesion`). Todo lo demás se busca por su rol y su texto. La prueba revisa todos los componentes y falla si aparece otro `data-testid`.
 
 **Diseño responsivo:** una columna en el teléfono, dos en tablet y tres en escritorio, con controles de al menos 44 × 44 px y `min-h-dvh`. Antes del commit se revisó con una prueba temporal de Cypress a **375 y 1280 px**, sobre una muestra con todos los componentes en sus estados. Se comprobó que no hay desplazamiento horizontal, que cada botón, enlace y control mide al menos 44 × 44 px, la cantidad de columnas (1 y 3) y que "Actualizando…" se ve. Las capturas se revisaron a ojo. La prueba y la muestra se borraron; las pruebas E2E definitivas llegan en F10.
 
@@ -213,9 +214,10 @@ En la lista, al cambiar de categoría se sigue viendo la lista anterior hasta qu
 | `/` | Inicio: qué es Pulso y los accesos a la lista, completa o por categoría | — |
 | `/entrenamientos` | La lista, con la categoría en la URL (`?categoria=`) y la búsqueda por título | REST |
 | `/entrenamientos/:id` | El detalle: el encabezado (título, duración, categoría y nivel) y los ejercicios con sus series, descanso y calorías | REST (o `location.state`) + GraphQL |
+| `/mi-plan` | Mi plan: el progreso de la semana, los entrenamientos del plan, el historial y "Vaciar plan" | `localStorage` |
 | `*` | Página no encontrada | — |
 
-`App.jsx` separa las rutas (`Rutas`) de los proveedores del navegador (Apollo y `BrowserRouter` en la ruta base del sitio). Las pruebas de integración montan las mismas `Rutas` con `MemoryRouter`, un cliente Apollo nuevo y MSW (`test/renderizar.jsx`).
+`App.jsx` separa las rutas (`Rutas`) de los proveedores del navegador (Apollo, el plan y `BrowserRouter` en la ruta base del sitio). Las pruebas de integración montan las mismas `Rutas` con `MemoryRouter`, un cliente Apollo nuevo, el plan con un reloj fijo y MSW (`test/renderizar.jsx`).
 
 - **La categoría vive en la URL** y se cambia con `conParametro(previos, clave, valor)` (`src/utils/parametros.js`), que trabaja **sobre una copia**. Una prueba comprueba que los parámetros anteriores no cambian, y otra, que al cambiar la categoría se conservan los demás parámetros. **La búsqueda por título** vive en `useState` y no distingue mayúsculas ni tildes.
 - **En el detalle, el encabezado y los ejercicios tienen estados independientes:** un error GraphQL deja visible el encabezado, y un error REST deja cargar los ejercicios. El `<h1>` nunca muestra el `id`: mientras carga dice "Cargando entrenamiento…", y si el encabezado falla toma el título de GraphQL.
@@ -241,9 +243,33 @@ En la lista, al cambiar de categoría se sigue viendo la lista anterior hasta qu
 - **Un recorrido real contra `npm run dev`, con la consola espiada:** inicio, lista, filtrar, buscar, detalle, volver, categoría vacía, 404 y entrenamiento inexistente, **sin ningún `console.error` ni `console.warn`**. En el modo demostración, los únicos avisos son los registros de Pulso (`[Pulso] …`).
 - **El recorrido encontró un error:** después de "Salir del modo demostración", los ejercicios no se cargaban. Apollo no repite una consulta si solo cambian su contexto y su política de caché. Primero se escribió la prueba de RTL que lo reproduce, y después se corrigió: el contenido del detalle se vuelve a montar al cambiar el modo demostración.
 
+## Mi plan
+
+`/mi-plan` sirve para **registrar y seguir** el plan de ejercicio: los entrenamientos elegidos, una sesión por cada vez que se completa uno, el historial y el progreso de la semana (sesiones, minutos y calorías). Se guarda en `localStorage`.
+
+- **Agregar al plan** está en el detalle y aparece cuando ya están la duración (REST) y las calorías (GraphQL). Si los ejercicios fallan, no se ofrece, porque faltaría el dato de las calorías. **No está en la tarjeta de la lista**, aunque el plan del proyecto lo proponía: la lista nunca trae calorías (regla de F3), y sin ellas una sesión no podría sumar al progreso.
+- **Funciones puras con pruebas primero** (`src/context/plan.js` y `plan.test.js`): `planReducer`, `inicioDeSemana`, `progresoSemanal`, `cargarPlan` y `guardarPlan`. **El reducer y el progreso reciben `ahora` como parámetro**: no leen la hora del sistema. Así cada prueba fija su fecha. `PlanProvider` recibe un `reloj`, que las pruebas reemplazan, y una prueba comprueba que la página usa ese reloj y no la fecha del equipo.
+- **Cada sesión guarda una copia** del título, los minutos y las calorías. Si después el entrenamiento se quita del plan o se vacía el plan, el historial y el progreso no cambian. "Vaciar plan" quita los entrenamientos y conserva el historial.
+- **La semana va de lunes a domingo, en hora de Chile** (`America/Santiago`), sin depender de la zona horaria del equipo: se probó también con `TZ` en UTC y en Tokio. Las pruebas de los bordes cubren:
+  - el domingo a las 23:59:59 y el lunes a las 00:00, en verano (UTC−3) y en invierno (UTC−4);
+  - el domingo a las 23:59:59 de Chile, que en UTC ya es lunes;
+  - una semana que cruza el fin del horario de verano: el domingo 5 de abril a las 23:00 todavía es de esa semana, aunque con un desfase fijo de UTC−3 parecería lunes;
+  - una semana que cruza el año.
+- **`localStorage` con versión** (`{ version: 1, … }`). Un plan guardado que no se puede leer, de otra versión o con datos inválidos (título vacío, duración negativa, calorías con decimales, fecha inválida…) se descarta. La app vuelve a un plan vacío, registra el fallo con `registrarFallo` y no se rompe. Si el navegador bloquea el almacenamiento o no queda espacio, pasa lo mismo y el plan sigue en memoria.
+- **Contextos de estado y de acciones separados** (lección F2 de S3). Una prueba cuenta los renderizados y comprueba que quien solo usa las acciones no se vuelve a pintar al cambiar el plan.
+- **"Vaciar plan" con el `<dialog>` nativo** (`DialogoConfirmacion`, con `showModal()`). El navegador atrapa el foco, deja inerte el fondo y cierra con Escape, que cuenta como cancelar. El foco empieza en Cancelar, la opción que no borra nada.
+- **Los anuncios y el foco.** Registrar, quitar y vaciar se anuncian en un `<output>` ("Registraste una sesión de Tabata express."). Si el botón que tenía el foco desaparece, el foco pasa a un título: al de la lista después de quitar, y al `<h1>` después de vaciar. En Mi plan hay un "Registrar sesión" por fila, así que `BotonAccion` incluye siempre el entrenamiento en el nombre accesible ("Registrar sesión: Tabata express"). El nombre empieza con el texto visible, para el control por voz.
+
+**Comprobado en el navegador** con una prueba temporal de Cypress sobre el build de producción, a 375 y 1280 px. La prueba agregó un entrenamiento desde el detalle, registró una sesión, recargó la página, cerró el diálogo con Escape real (el foco volvió a "Vaciar plan") y vació el plan. La consola quedó **sin ningún `console.error` ni `console.warn`**. Las capturas se revisaron a ojo y la prueba se borró.
+
+**El navegador encontró dos errores** que Jest no veía:
+
+1. **El foco después de vaciar.** Terminaba en `<body>`: mientras el diálogo modal está abierto la página es inerte, así que el `focus()` sobre el `<h1>` no hacía nada. Después, al cerrarse, el diálogo devolvía el foco al botón "Vaciar plan", que ya no existía. Primero se mejoró el polyfill de `<dialog>` de las pruebas (`test/polyfills.js`), que ahora devuelve el foco como el navegador, y la prueba de RTL reprodujo el error. Después se corrigió: el foco se mueve en un efecto que corre cuando el diálogo ya se cerró.
+2. **"Se quitarán el entrenamiento"**, con un solo entrenamiento. Se agregó la prueba del singular y se corrigió.
+
 ## Cómo se comprobó que las pruebas detectan errores
 
-Que una prueba pase no basta: también tiene que **fallar si el código se rompe**. En cada paso, un script cambia una línea del código a propósito, corre Jest y restaura el archivo. Cada cambio debe hacer fallar al menos una prueba. En F3 se rompieron 11 cosas, en F4 20, en F5 23, en F6 26 y en F7 20; al final todas fallaron, pero algunas solo después de corregir las pruebas:
+Que una prueba pase no basta: también tiene que **fallar si el código se rompe**. En cada paso, un script cambia una línea del código a propósito, corre Jest y restaura el archivo. Cada cambio debe hacer fallar al menos una prueba. En F3 se rompieron 11 cosas, en F4 20, en F5 23, en F6 26, en F7 20 y en F8 32; al final todas fallaron, pero algunas solo después de corregir las pruebas:
 
 - **La validación de la duración (F3).** Se quitó la validación de `duracionMinutos` del servicio REST y ninguna prueba falló. La prueba usaba un entrenamiento con el título vacío **y** la duración como texto (`'30'`), así que el servicio lo rechazaba igual, por el título. Se separó en un caso por campo, más un caso válido, y ahora quitar cualquier validación hace fallar su prueba. La regla quedó comentada en las pruebas: **un caso inválido rompe una sola regla**.
 - **Duraciones de 0, negativas o con decimales (F4).** Se cambió la validación de enteros positivos por `Number.isFinite`, y ninguna prueba falló: solo se probaba `'30'`, que las dos rechazan. Se agregaron pruebas para las validaciones compartidas (`src/services/validacion.test.js`) con `0`, `-5`, `2.5`, `'30'` y `NaN`.
@@ -251,6 +277,7 @@ Que una prueba pase no basta: también tiene que **fallar si el código se rompe
 - **El error oculto mientras se reintenta (F5).** Quitar la regla "sin error mientras carga" no hizo fallar nada: Apollo ya borra sus propios errores al recargar. Pero un error de forma (`interpretarDetalle`) sí seguiría a la vista. Se agregó la prueba de reintentar después de una respuesta con forma inesperada.
 - **El filtro al volver y el `location.state` alterado (F7).** Quitar el origen de la tarjeta o su validación no hizo fallar nada: ninguna prueba volvía a la lista desde una tarjeta real, ni usaba un `state` con un origen inválido. Se agregaron las dos.
 - **El esqueleto de la lista (F7).** Quitarlo no hacía fallar ninguna prueba de Jest, porque era puramente visual. Ahora es el aviso de carga de la lista: un `role="status"` con nombre accesible y texto visible ("Cargando entrenamientos…"), y bloques grises ocultos para los lectores de pantalla. Quitar el esqueleto, su `role` o su nombre hace fallar 2 o 3 pruebas.
+- **El reloj de la página y el cierre del diálogo (F8).** Calcular el progreso con `new Date()` en vez del reloj de la app no hizo fallar nada: el día de la prueba (11 de diciembre) caía en la misma semana que la fecha fija de las pruebas (el 9). Se agregó una prueba con una fecha de otro año. Llamar a Cancelar también al cerrar el diálogo desde el código (después de confirmar) tampoco se notaba. Se agregó esa comprobación.
 
 ## Linting
 
