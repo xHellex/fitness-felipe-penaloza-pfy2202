@@ -7,6 +7,14 @@ Aplicación React para seguir entrenamientos: la lista llega por una API REST si
 
 > En desarrollo. Este README se completa con los resultados, la API, el linting, las pruebas y las E2E.
 
+## Registro de pruebas
+
+Se actualiza en el mismo commit que cambia las pruebas.
+
+| Fecha | Paso | Pruebas de Jest | Stmts | Branch | Funcs | Lines | Umbral |
+| :--- | :--- | :-: | :-: | :-: | :-: | :-: | :-: |
+| 11-12-2026 | Arranque (F2) | 17 | 100 % | 100 % | 100 % | 100 % | 90 % |
+
 ## Comandos
 
 Requisitos: **Node 22** o superior y, para las pruebas E2E, **Google Chrome**.
@@ -20,6 +28,19 @@ npm run test:coverage   # con cobertura (umbral obligatorio del 90 %)
 npm run e2e             # Cypress sin interfaz, en Chrome
 npm run e2e:abrir       # la interfaz de Cypress
 ```
+
+## Arranque de la aplicación
+
+`src/main.jsx` solo llama a `iniciarAplicacion()`, de `src/arranque.jsx`. Esa función recibe sus dependencias como parámetros (el contenedor, el navegador, el worker de MSW, el modo y la ruta base), así que se prueba en Jest:
+
+1. Si el navegador no tiene Service Worker, muestra un aviso (`FallaArranque`) y no intenta iniciar la API simulada.
+2. Inicia la API simulada (MSW) en la ruta base del sitio, **antes** de mostrar la app, para que la primera consulta ya la encuentre.
+3. Si la API simulada no inicia, muestra `FallaArranque` y registra el detalle técnico con `registrarFallo`.
+4. Si todo está listo, muestra la app.
+
+- **`FallaArranque`** es un componente de React: no se arma HTML a mano con `innerHTML`. Sus textos no usan términos técnicos; una prueba lo verifica con la lista de `test/lenguaje.js`.
+- **`registrarFallo(contexto, error)`** deja el fallo en la consola como aviso solo en desarrollo. En producción y en las pruebas no escribe nada. Reemplaza los `catch` vacíos.
+- **Peticiones sin simular** (`src/mocks/sinSimular.js`): en desarrollo, MSW avisa solo si una petición a la API (`…/api/…` o `…/graphql`) no está simulada, y deja pasar los archivos de Vite. En producción deja pasar todo en silencio. En las pruebas de Jest, una petición sin simular hace fallar la prueba.
 
 ## Linting
 
