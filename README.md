@@ -21,6 +21,28 @@ npm run e2e             # Cypress sin interfaz, en Chrome
 npm run e2e:abrir       # la interfaz de Cypress
 ```
 
+## Linting
+
+`npm run lint` revisa todo el proyecto con ESLint 10. Además de las reglas recomendadas de JavaScript, React Hooks, Testing Library, jest-dom y Cypress, el proyecto tiene **reglas propias** (`eslint.config.js`), cada una con un comentario que explica qué previene:
+
+| Regla | Nivel | Qué previene |
+| :--- | :-: | :--- |
+| `no-empty` (incluido `catch {}`) y `no-empty-function` | error | Silenciar un fallo: los fallos esperados se registran con `registrarFallo` |
+| `no-param-reassign` con `props: true` | error | Reasignar un parámetro o asignar una de sus propiedades |
+| `no-restricted-properties` (`innerHTML`, `outerHTML`) y `no-restricted-syntax` (`dangerouslySetInnerHTML`) | error | Insertar HTML armado a mano; el contenido se muestra con componentes de React |
+| `no-console`, que permite `warn` y `error` | aviso | Un `console.log` olvidado |
+| `capitalized-comments` | aviso | Comentarios que empiezan en minúscula (la regla de ejemplo de la guía). También marca el código comentado, que no debería quedar en el repositorio |
+| `sonarjs/no-identical-functions` | error | Funciones idénticas repetidas; se extraen a un helper común |
+
+En VS Code, `.vscode/settings.json` corrige al guardar lo que ESLint puede arreglar solo (`"source.fixAll.eslint": "always"`), como muestra la guía.
+
+**Lo que las reglas no detectan.** Cada regla se comprobó con un archivo temporal que la violaba a propósito. Así se encontraron dos límites:
+
+- `no-param-reassign` detecta `parametros.pagina = 2`, pero **no** `parametros.set('categoria', 'fuerza')`, porque es una llamada a un método.
+- `react-hooks/immutability` (activa en las reglas recomendadas) detecta asignar una propiedad a una prop, como `config.tema = 'oscuro'`, pero **no** mutar props o estado con un método, como `items.push(1)`. El análisis del compilador de React sí corre: en las mismas pruebas, `react-hooks/purity` y `react-hooks/set-state-in-render` marcaron sus casos.
+
+Por eso los parámetros de la URL se actualizan siempre sobre una **copia** (`new URLSearchParams(previos)`), y una prueba de React Testing Library comprueba que los parámetros anteriores no cambian.
+
 ## Exclusiones de cobertura
 
 Se mide todo `src/`, también los archivos que ninguna prueba importa. Solo se excluyen 3 archivos, en `collectCoverageFrom` de `jest.config.js`:
