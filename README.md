@@ -16,6 +16,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 11-12-2026 | Arranque (F2) | 17 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 11-12-2026 | API REST, cliente y mensajes (F3) | 70 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 11-12-2026 | API GraphQL, Apollo y validaciones compartidas (F4) | 107 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 11-12-2026 | Hooks de lista y detalle (F5) | 132 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -146,12 +147,43 @@ query DetalleEntrenamiento($id: ID!) {
 
 **Un cliente Apollo nuevo por prueba.** `crearClienteApollo()` entrega un cliente con su propia caché cada vez. Una prueba muestra por qué: un cliente ya usado responde desde su caché sin hacer ninguna petición, aunque el servicio esté caído, mientras que un cliente nuevo sí pide los datos y recibe el error.
 
+## Hooks de datos
+
+Las páginas no llaman a los servicios directamente: usan estos hooks (`src/hooks/`), que entregan los mismos estados para REST y GraphQL.
+
+| Hook | API | Entrega |
+| :--- | :--- | :--- |
+| `useEntrenamientos({ categoria, simular })` | REST, la lista | `{ datos, error, cargando, actualizando, recargar }` |
+| `useEntrenamiento(id, { simular, inicial })` | REST, el encabezado del detalle | Lo mismo |
+| `useDetalleEntrenamiento(id, { simular })` | GraphQL, los ejercicios y las calorías | `{ detalle, error, cargando, actualizando, recargar }` |
+
+Los dos de REST se apoyan en `useRecursoRest`, que cancela la petición pendiente con `AbortController` al salir de la vista o al cambiar de recurso.
+
+**`cargando` y `actualizando` son estados distintos, con pruebas separadas:**
+
+- **`cargando`:** la primera vez, cuando no hay nada que mostrar. La interfaz muestra un esqueleto.
+- **`actualizando`:** se vuelve a pedir con datos a la vista (Reintentar, o cambiar de categoría en la lista). La interfaz mantiene los datos anteriores con el aviso "Actualizando…".
+
+En la lista, al cambiar de categoría se sigue viendo la lista anterior hasta que llega la nueva (`conservarDatos`). Si la nueva categoría falla, no queda a la vista la lista de otra categoría. En el detalle, cambiar de entrenamiento nunca muestra los datos del anterior.
+
+**El encabezado del detalle sin pedir nada.** Desde la lista, la página pasa a `useEntrenamiento` los datos de la tarjeta (`location.state`), y el encabezado aparece al instante, **sin ninguna petición REST**. Por enlace directo o al recargar no hay `location.state`, y se pide `GET /api/entrenamientos/:id`. Los datos iniciales solo se usan si son del mismo `id` y tienen la forma esperada. Las pruebas cuentan las peticiones con `test/escuchas.js`.
+
+**Modo demostración del detalle.** Con `simular: 'graphql'`, el hook envía el encabezado `x-simular: graphql` y pide sin caché (`network-only`), para que los datos guardados no tapen el error simulado. Una prueba lee `request.headers` en el handler para confirmar que el encabezado llega, y que no se envía sin el modo demostración.
+
+**Fallos registrados y promesas sin manejar.**
+
+- Cada fallo queda registrado con su ayuda técnica (`registrarErrorApi`, solo en la consola de desarrollo), también cuando un Reintentar vuelve a fallar. Una cancelación no se registra como fallo.
+- **Una promesa rechazada que nadie maneja hace fallar la prueba:** Jest 30 lo detecta solo. Se comprobó con una prueba temporal, con un rechazo inmediato y con uno que llega después de que la prueba termina.
+- **Apollo 4 ya maneja el rechazo de `refetch`** (`preventUnhandledRejection`). Por eso `recargar` del detalle solo llama a `refetch()`, no devuelve la promesa, y el error llega por el estado del hook. La prueba del Reintentar lo llama como un clic, sin esperar la promesa: si algún día queda un rechazo sin manejar, la prueba falla.
+
 ## Cómo se comprobó que las pruebas detectan errores
 
-Que una prueba pase no basta: también tiene que **fallar si el código se rompe**. En cada paso, un script cambia una línea del código a propósito, corre Jest y restaura el archivo. Cada cambio debe hacer fallar al menos una prueba. En F3 se rompieron 11 cosas y en F4, 20; al final todas fallaron, pero dos solo después de corregir las pruebas:
+Que una prueba pase no basta: también tiene que **fallar si el código se rompe**. En cada paso, un script cambia una línea del código a propósito, corre Jest y restaura el archivo. Cada cambio debe hacer fallar al menos una prueba. En F3 se rompieron 11 cosas, en F4 20 y en F5 23; al final todas fallaron, pero algunas solo después de corregir las pruebas:
 
 - **La validación de la duración (F3).** Se quitó la validación de `duracionMinutos` del servicio REST y ninguna prueba falló. La prueba usaba un entrenamiento con el título vacío **y** la duración como texto (`'30'`), así que el servicio lo rechazaba igual, por el título. Se separó en un caso por campo, más un caso válido, y ahora quitar cualquier validación hace fallar su prueba. La regla quedó comentada en las pruebas: **un caso inválido rompe una sola regla**.
 - **Duraciones de 0, negativas o con decimales (F4).** Se cambió la validación de enteros positivos por `Number.isFinite`, y ninguna prueba falló: solo se probaba `'30'`, que las dos rechazan. Se agregaron pruebas para las validaciones compartidas (`src/services/validacion.test.js`) con `0`, `-5`, `2.5`, `'30'` y `NaN`.
+- **El Reintentar que vuelve a fallar (F5).** La primera versión de la prueba esperaba la promesa de `recargar()` con `await`. Así, al quitar el manejo del rechazo la prueba fallaba, pero porque el rechazo llegaba a la propia prueba, no porque quedara sin manejar. En la app, el botón no espera esa promesa. Ahora la prueba llama a `recargar()` como un clic, y se comprobó que un rechazo sin manejar (`refetch().then((r) => r)`) la hace fallar.
+- **El error oculto mientras se reintenta (F5).** Quitar la regla "sin error mientras carga" no hizo fallar nada: Apollo ya borra sus propios errores al recargar. Pero un error de forma (`interpretarDetalle`) sí seguiría a la vista. Se agregó la prueba de reintentar después de una respuesta con forma inesperada.
 
 ## Linting
 

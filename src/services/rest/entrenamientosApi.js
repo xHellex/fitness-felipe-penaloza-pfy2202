@@ -7,7 +7,7 @@ import { obtenerJSON } from './clienteRest.js'
  * si el servidor cambia el contrato, se informa un error claro en vez de romper un componente.
  */
 
-const esEntrenamiento = (e) => esTexto(e?.id) && esTexto(e.titulo) && esEnteroPositivo(e.duracionMinutos)
+export const esEntrenamiento = (e) => esTexto(e?.id) && esTexto(e.titulo) && esEnteroPositivo(e.duracionMinutos)
   && esTexto(e.categoria) && esTexto(e.nivel)
 
 function validar(datos, esValido) {
