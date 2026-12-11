@@ -21,3 +21,6 @@ export function urlApi(ruta, params = {}, base = BASE_API) {
   }
   return url.href
 }
+
+/** El basename de React Router: la ruta base sin la barra final ("/" en la raíz del sitio). */
+export const rutaBaseRouter = (base) => base.replace(/\/$/, '') || '/'

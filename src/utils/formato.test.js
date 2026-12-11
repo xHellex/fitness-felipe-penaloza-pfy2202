@@ -1,5 +1,5 @@
 import { CATEGORIAS, nombreCategoria, nombreNivel } from './catalogo.js'
-import { contar, formatearCalorias, formatearMinutos, formatearSegundos } from './formato.js'
+import { contar, formatearCalorias, formatearMinutos, formatearSegundos, normalizarTexto } from './formato.js'
 
 describe('formatos', () => {
   test('minutos: menos de una hora, horas justas y horas con minutos', () => {
@@ -26,5 +26,12 @@ describe('catálogo', () => {
     expect(nombreCategoria('boxeo')).toBe('boxeo')
     expect(nombreNivel('intermedio')).toBe('Intermedio')
     expect(nombreNivel('experto')).toBe('experto')
+  })
+})
+
+describe('normalizarTexto', () => {
+  test('ignora mayúsculas, tildes y espacios de los extremos, para buscar como escribe la persona', () => {
+    expect(normalizarTexto('  Glúteos ')).toBe('gluteos')
+    expect(normalizarTexto('NATACIÓN')).toBe('natacion')
   })
 })

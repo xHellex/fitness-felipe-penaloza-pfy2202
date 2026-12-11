@@ -18,6 +18,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 11-12-2026 | API GraphQL, Apollo y validaciones compartidas (F4) | 107 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 11-12-2026 | Hooks de lista y detalle (F5) | 132 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 11-12-2026 | Componentes (F6) | 186 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 11-12-2026 | Páginas, rutas y flujos de integración (F7) | 226 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -194,7 +195,7 @@ Los dos de REST se apoyan en `useRecursoRest`, que cancela la petición pendient
 
 En la lista, al cambiar de categoría se sigue viendo la lista anterior hasta que llega la nueva (`conservarDatos`). Si la nueva categoría falla, no queda a la vista la lista de otra categoría. En el detalle, cambiar de entrenamiento nunca muestra los datos del anterior.
 
-**El encabezado del detalle sin pedir nada.** Desde la lista, la página pasa a `useEntrenamiento` los datos de la tarjeta (`location.state`), y el encabezado aparece al instante, **sin ninguna petición REST**. Por enlace directo o al recargar no hay `location.state`, y se pide `GET /api/entrenamientos/:id`. Los datos iniciales solo se usan si son del mismo `id` y tienen la forma esperada. Las pruebas cuentan las peticiones con `test/escuchas.js`.
+**El encabezado del detalle sin pedir nada.** Desde la lista, la página pasa a `useEntrenamiento` los datos de la tarjeta (`location.state`), y el encabezado aparece al instante, **sin ninguna petición REST**. `location.state` vive en `history.state`, así que también está al recargar y con Atrás o Adelante. Solo un enlace directo (escrito, pegado o desde un marcador) llega sin él, y entonces se pide `GET /api/entrenamientos/:id`. Los datos iniciales solo se usan si son del mismo `id` y tienen la forma esperada. Las pruebas cuentan las peticiones con `test/escuchas.js`.
 
 **Modo demostración del detalle.** Con `simular: 'graphql'`, el hook envía el encabezado `x-simular: graphql` y pide sin caché (`network-only`), para que los datos guardados no tapen el error simulado. Una prueba lee `request.headers` en el handler para confirmar que el encabezado llega, y que no se envía sin el modo demostración.
 
@@ -204,14 +205,52 @@ En la lista, al cambiar de categoría se sigue viendo la lista anterior hasta qu
 - **Una promesa rechazada que nadie maneja hace fallar la prueba:** Jest 30 lo detecta solo. Se comprobó con una prueba temporal, con un rechazo inmediato y con uno que llega después de que la prueba termina.
 - **Apollo 4 ya maneja el rechazo de `refetch`** (`preventUnhandledRejection`). Por eso `recargar` del detalle solo llama a `refetch()`, no devuelve la promesa, y el error llega por el estado del hook. La prueba del Reintentar lo llama como un clic, sin esperar la promesa: si algún día queda un rechazo sin manejar, la prueba falla.
 
+## Páginas y rutas
+
+| Ruta | Página | Datos |
+| :--- | :--- | :--- |
+| `/` | Inicio: qué es Pulso y los accesos a la lista, completa o por categoría | — |
+| `/entrenamientos` | La lista, con la categoría en la URL (`?categoria=`) y la búsqueda por título | REST |
+| `/entrenamientos/:id` | El detalle: el encabezado (título, duración, categoría y nivel) y los ejercicios con sus series, descanso y calorías | REST (o `location.state`) + GraphQL |
+| `*` | Página no encontrada | — |
+
+`App.jsx` separa las rutas (`Rutas`) de los proveedores del navegador (Apollo y `BrowserRouter` en la ruta base del sitio). Las pruebas de integración montan las mismas `Rutas` con `MemoryRouter`, un cliente Apollo nuevo y MSW (`test/renderizar.jsx`).
+
+- **La categoría vive en la URL** y se cambia con `conParametro(previos, clave, valor)` (`src/utils/parametros.js`), que trabaja **sobre una copia**. Una prueba comprueba que los parámetros anteriores no cambian, y otra, que al cambiar la categoría se conservan los demás parámetros. **La búsqueda por título** vive en `useState` y no distingue mayúsculas ni tildes.
+- **En el detalle, el encabezado y los ejercicios tienen estados independientes:** un error GraphQL deja visible el encabezado, y un error REST deja cargar los ejercicios. El `<h1>` nunca muestra el `id`: mientras carga dice "Cargando entrenamiento…", y si el encabezado falla toma el título de GraphQL.
+- **Un entrenamiento inexistente** muestra un mensaje sin Reintentar y con un enlace a la lista. "Volver a los entrenamientos" regresa a la lista con el filtro con que se llegó, que viaja en `location.state`.
+- **El foco se mueve solo al cambiar de ruta:** va al `<h1>` de la página nueva, para que los lectores de pantalla la anuncien (`useFocoAlCambiarDeRuta`, en la plantilla). No se mueve en la primera carga, al cambiar de categoría (solo cambian los parámetros) ni cuando llegan los datos. Cada página pone el título de la pestaña ("Tabata express · Pulso").
+
+**Tabla de escenarios de carga.** Cada fila es una prueba de `src/pages/escenarios.test.jsx`, que comprueba lo que ve la persona, los datos que se conservan y cuántas peticiones se hacen:
+
+| Escenario | Qué ve la persona | Datos que se conservan | Peticiones |
+| :--- | :--- | :--- | :-: |
+| Primera carga de la lista | Esqueleto y "Cargando entrenamientos…" | — | 1 REST |
+| Cambiar de categoría con datos en pantalla | La lista anterior con el aviso **"Actualizando…" visible** | La lista anterior, hasta que llega la nueva | 1 REST |
+| Abrir un detalle desde la lista | El encabezado al instante, con los datos de la tarjeta (`location.state`), y un esqueleto en los ejercicios | Título, duración y categoría | 0 REST + 1 GraphQL |
+| Recargar un detalle al que se llegó desde la lista | Lo mismo: `location.state` vive en `history.state` y sobrevive a la recarga; la caché de Apollo no | Título, duración y categoría | 0 REST + 1 GraphQL |
+| Abrir un detalle por enlace directo (escrito, pegado o desde un marcador) | "Cargando entrenamiento…" y esqueletos que cargan por separado | — | 1 REST + 1 GraphQL |
+| Volver a un detalle ya visitado, desde la lista o con Atrás y Adelante | Todo al instante, sin indicador | Todo el detalle (caché de Apollo) | **0** |
+| Reintentar después de un error | "Cargando entrenamientos…" en lugar del mensaje, y después los datos | — (si cambiar de categoría falla, no queda a la vista la lista de otra categoría) | 1 REST |
+
+Reintentar solo aparece cuando hay un error, y en ese momento no hay datos a la vista. Por eso en la interfaz no existe "reintentar con datos previos". El estado "Actualizando…" de una recarga con datos está probado en `useRecursoRest`.
+
+**Comprobado en el navegador** (con pruebas temporales de Cypress, que se borraron):
+
+- **Las peticiones reales**, contadas con la Resource Timing API sobre el build de producción. Desde la lista: 0 REST y 1 GraphQL. Al recargar: 0 REST y 1 GraphQL, con el entrenamiento en `history.state`. Con Atrás y Adelante, solo se vuelve a pedir la lista. Por enlace directo: 1 REST y 1 GraphQL. Ir a la misma URL en que ya está la página actúa como una recarga y conserva `history.state`.
+- **Un recorrido real contra `npm run dev`, con la consola espiada:** inicio, lista, filtrar, buscar, detalle, volver, categoría vacía, 404 y entrenamiento inexistente, **sin ningún `console.error` ni `console.warn`**. En el modo demostración, los únicos avisos son los registros de Pulso (`[Pulso] …`).
+- **El recorrido encontró un error:** después de "Salir del modo demostración", los ejercicios no se cargaban. Apollo no repite una consulta si solo cambian su contexto y su política de caché. Primero se escribió la prueba de RTL que lo reproduce, y después se corrigió: el contenido del detalle se vuelve a montar al cambiar el modo demostración.
+
 ## Cómo se comprobó que las pruebas detectan errores
 
-Que una prueba pase no basta: también tiene que **fallar si el código se rompe**. En cada paso, un script cambia una línea del código a propósito, corre Jest y restaura el archivo. Cada cambio debe hacer fallar al menos una prueba. En F3 se rompieron 11 cosas, en F4 20, en F5 23 y en F6 26; al final todas fallaron, pero algunas solo después de corregir las pruebas:
+Que una prueba pase no basta: también tiene que **fallar si el código se rompe**. En cada paso, un script cambia una línea del código a propósito, corre Jest y restaura el archivo. Cada cambio debe hacer fallar al menos una prueba. En F3 se rompieron 11 cosas, en F4 20, en F5 23, en F6 26 y en F7 20; al final todas fallaron, pero algunas solo después de corregir las pruebas:
 
 - **La validación de la duración (F3).** Se quitó la validación de `duracionMinutos` del servicio REST y ninguna prueba falló. La prueba usaba un entrenamiento con el título vacío **y** la duración como texto (`'30'`), así que el servicio lo rechazaba igual, por el título. Se separó en un caso por campo, más un caso válido, y ahora quitar cualquier validación hace fallar su prueba. La regla quedó comentada en las pruebas: **un caso inválido rompe una sola regla**.
 - **Duraciones de 0, negativas o con decimales (F4).** Se cambió la validación de enteros positivos por `Number.isFinite`, y ninguna prueba falló: solo se probaba `'30'`, que las dos rechazan. Se agregaron pruebas para las validaciones compartidas (`src/services/validacion.test.js`) con `0`, `-5`, `2.5`, `'30'` y `NaN`.
 - **El Reintentar que vuelve a fallar (F5).** La primera versión de la prueba esperaba la promesa de `recargar()` con `await`. Así, al quitar el manejo del rechazo la prueba fallaba, pero porque el rechazo llegaba a la propia prueba, no porque quedara sin manejar. En la app, el botón no espera esa promesa. Ahora la prueba llama a `recargar()` como un clic, y se comprobó que un rechazo sin manejar (`refetch().then((r) => r)`) la hace fallar.
 - **El error oculto mientras se reintenta (F5).** Quitar la regla "sin error mientras carga" no hizo fallar nada: Apollo ya borra sus propios errores al recargar. Pero un error de forma (`interpretarDetalle`) sí seguiría a la vista. Se agregó la prueba de reintentar después de una respuesta con forma inesperada.
+- **El filtro al volver y el `location.state` alterado (F7).** Quitar el origen de la tarjeta o su validación no hizo fallar nada: ninguna prueba volvía a la lista desde una tarjeta real, ni usaba un `state` con un origen inválido. Se agregaron las dos.
+- **Lo que no detecta Jest (F7):** quitar el esqueleto de la lista. Es puramente visual: está oculto para los lectores de pantalla (`aria-hidden`) y no lleva `data-testid`. Se comprobó en el navegador, con Cypress.
 
 ## Linting
 
@@ -233,7 +272,7 @@ En VS Code, `.vscode/settings.json` corrige al guardar lo que ESLint puede arreg
 - `no-param-reassign` detecta `parametros.pagina = 2`, pero **no** `parametros.set('categoria', 'fuerza')`, porque es una llamada a un método.
 - `react-hooks/immutability` (activa en las reglas recomendadas) detecta asignar una propiedad a una prop, como `config.tema = 'oscuro'`, pero **no** mutar props o estado con un método, como `items.push(1)`. El análisis del compilador de React sí corre: en las mismas pruebas, `react-hooks/purity` y `react-hooks/set-state-in-render` marcaron sus casos.
 
-Por eso los parámetros de la URL se actualizan siempre sobre una **copia** (`new URLSearchParams(previos)`), y una prueba de React Testing Library comprueba que los parámetros anteriores no cambian.
+Por eso los parámetros de la URL se actualizan siempre sobre una **copia** (`conParametro`, en `src/utils/parametros.js`, que parte de `new URLSearchParams(previos)`), y `src/utils/parametros.test.js` comprueba que los parámetros anteriores no cambian.
 
 ## Exclusiones de cobertura
 

@@ -1,4 +1,7 @@
+import { useRef } from 'react'
 import { Link, Outlet, useLocation, useSearchParams } from 'react-router'
+import { useFocoAlCambiarDeRuta } from '../../hooks/useFocoAlCambiarDeRuta.js'
+import { conParametro } from '../../utils/parametros.js'
 import CabeceraSitio from '../organisms/CabeceraSitio.jsx'
 import PieSitio from '../organisms/PieSitio.jsx'
 
@@ -18,10 +21,9 @@ export default function PlantillaSitio({ enPlan }) {
   const [parametros] = useSearchParams()
   const { pathname } = useLocation()
   const simular = parametros.get('simular')
-
-  // Sobre una copia: los parámetros recibidos no se modifican
-  const sinSimular = new URLSearchParams(parametros)
-  sinSimular.delete('simular')
+  const sinSimular = conParametro(parametros, 'simular', '')
+  const refContenido = useRef(null)
+  useFocoAlCambiarDeRuta(refContenido)
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -37,7 +39,7 @@ export default function PlantillaSitio({ enPlan }) {
           </Link>
         </p>
       )}
-      <main id="contenido" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+      <main id="contenido" ref={refContenido} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         <Outlet />
       </main>
       <PieSitio />

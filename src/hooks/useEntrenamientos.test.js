@@ -40,7 +40,7 @@ describe('useEntrenamientos', () => {
 })
 
 describe('useEntrenamiento (encabezado del detalle)', () => {
-  test('por enlace directo o al recargar: pide el entrenamiento a la API (1 petición)', async () => {
+  test('por enlace directo, sin datos iniciales: pide el entrenamiento a la API (1 petición)', async () => {
     const peticiones = contarPeticiones()
     const { result } = renderHook(() => useEntrenamiento('tabata-express'))
     expect(result.current.cargando).toBe(true)

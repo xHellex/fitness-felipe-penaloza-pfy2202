@@ -1,4 +1,4 @@
-import { resolverBaseApi, urlApi } from './urlApi.js'
+import { resolverBaseApi, rutaBaseRouter, urlApi } from './urlApi.js'
 
 describe('resolverBaseApi', () => {
   test('con la ruta base "/" la API cuelga de la raíz del sitio', () => {
@@ -26,5 +26,12 @@ describe('urlApi', () => {
 
   test('sin base explícita usa la del sitio en el que corre (en las pruebas, http://localhost/)', () => {
     expect(urlApi('api/entrenamientos')).toBe('http://localhost/api/entrenamientos')
+  })
+})
+
+describe('rutaBaseRouter', () => {
+  test('el basename del router es la ruta base sin la barra final, o "/" en la raíz', () => {
+    expect(rutaBaseRouter('/')).toBe('/')
+    expect(rutaBaseRouter('/fitness-felipe-penaloza-pfy2202/')).toBe('/fitness-felipe-penaloza-pfy2202')
   })
 })

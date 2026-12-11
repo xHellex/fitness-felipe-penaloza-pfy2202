@@ -22,3 +22,6 @@ export const formatearCalorias = (kcal) => `${numero.format(kcal)} kcal`
 
 /** "3 series", "1 serie": la palabra en singular o plural según la cantidad. */
 export const contar = (cantidad, singular, plural) => `${cantidad} ${cantidad === 1 ? singular : plural}`
+
+/** "  Glúteos " → "gluteos": para buscar sin importar mayúsculas ni tildes. */
+export const normalizarTexto = (texto) => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()

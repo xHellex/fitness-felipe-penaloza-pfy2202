@@ -7,9 +7,11 @@ import Insignia from '../atoms/Insignia.jsx'
 /**
  * Entrenamiento de la lista: título, duración, categoría y nivel. Toda la tarjeta es un enlace.
  * El enlace lleva los datos de la tarjeta en location.state: el encabezado del detalle se muestra
- * al instante, sin volver a pedirlos. busqueda: query string que se conserva (modo demostración).
+ * al instante, sin volver a pedirlos (también al recargar: location.state vive en history.state).
+ * busqueda: query string que se lleva al detalle (modo demostración).
+ * origen: query string de la lista (el filtro), para que "Volver" regrese a la misma lista.
  */
-export default function TarjetaEntrenamiento({ entrenamiento, busqueda = '' }) {
+export default function TarjetaEntrenamiento({ entrenamiento, busqueda = '', origen = '' }) {
   const { id, titulo, categoria, duracionMinutos, nivel, resumen } = entrenamiento
 
   return (
@@ -22,7 +24,7 @@ export default function TarjetaEntrenamiento({ entrenamiento, busqueda = '' }) {
         {/* La clase after:inset-0 extiende el área del enlace a toda la tarjeta */}
         <Link
           to={{ pathname: `/entrenamientos/${encodeURIComponent(id)}`, search: busqueda }}
-          state={{ entrenamiento }}
+          state={{ entrenamiento, origen }}
           className="no-underline after:absolute after:inset-0 group-hover:text-pulso-700"
         >
           {titulo}

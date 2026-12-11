@@ -1,10 +1,10 @@
-import { render, screen } from '@testing-library/react'
-import App from './App.jsx'
+import { screen } from '@testing-library/react'
+import { renderizarApp } from '../test/renderizar.jsx'
 
-describe('App (prueba de humo de la configuración)', () => {
-  test('muestra el nombre de la aplicación', () => {
-    render(<App />)
+describe('App (prueba de humo)', () => {
+  test('monta las rutas reales y muestra el inicio', async () => {
+    renderizarApp('/')
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Pulso' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Pulso' })).toBeInTheDocument()
   })
 })
