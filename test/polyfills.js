@@ -1,4 +1,4 @@
-// jsdom no implementa showModal()/close() de <dialog> (DialogoConfirmacion los usa)
+// El jsdom de Jest no implementa showModal()/close() de <dialog> (DialogoConfirmacion los usa)
 if (!HTMLDialogElement.prototype.showModal) {
   HTMLDialogElement.prototype.showModal = function showModal() {
     this.open = true

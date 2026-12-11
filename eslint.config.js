@@ -5,10 +5,11 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import pluginCypress from 'eslint-plugin-cypress'
 import jestDom from 'eslint-plugin-jest-dom'
 import testingLibrary from 'eslint-plugin-testing-library'
+import sonarjs from 'eslint-plugin-sonarjs'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  // mockServiceWorker.js lo genera `npx msw init`: no se edita ni se revisa
+  // El archivo mockServiceWorker.js lo genera `npx msw init`: no se edita ni se revisa
   globalIgnores(['dist', 'coverage', 'public/mockServiceWorker.js', 'cypress/screenshots', 'cypress/videos']),
   {
     files: ['**/*.{js,jsx,mjs}'],
@@ -20,6 +21,37 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+  },
+  {
+    // Reglas propias del proyecto (IL8 de la guía y feedback de S7). Cada una dice qué previene.
+    files: ['**/*.{js,jsx,mjs}'],
+    plugins: { sonarjs },
+    rules: {
+      // Sin catch ni funciones vacías: un fallo esperado se registra con registrarFallo, no se silencia
+      'no-empty': ['error', { allowEmptyCatch: false }],
+      'no-empty-function': 'error',
+      // No reasignar parámetros ni sus propiedades (por ejemplo, los parámetros de la URL recibidos)
+      'no-param-reassign': ['error', { props: true }],
+      // Nada de HTML armado a mano: el contenido se muestra con componentes de React
+      'no-restricted-properties': [
+        'error',
+        { property: 'innerHTML', message: 'Usa un componente de React o textContent, no innerHTML.' },
+        { property: 'outerHTML', message: 'Usa un componente de React, no outerHTML.' },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message: 'No insertes HTML sin escapar: arma el contenido con componentes de React.',
+        },
+      ],
+      // Un console.log olvidado es ruido; los avisos (warn) y errores (error) sí se permiten
+      'no-console': ['warn', { allow: ['warn', 'error'] }],
+      // La regla de ejemplo de la guía: los comentarios empiezan con mayúscula (salvo código comentado)
+      'capitalized-comments': ['warn', 'always', { ignoreConsecutiveComments: true, ignorePattern: 'pragma|eslint|istanbul|globals?' }],
+      // Funciones idénticas repetidas (como el textoBoton de S7): se extraen a un helper común
+      'sonarjs/no-identical-functions': 'error',
     },
   },
   {

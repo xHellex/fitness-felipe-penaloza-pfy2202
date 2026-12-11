@@ -5,11 +5,11 @@ process.env.TZ = 'America/Santiago'
 
 /** @type {import('jest').Config} */
 export default {
-  // jsdom con fetch, Response, TextEncoder y streams de Node: lo que necesitan MSW 2, Apollo y React Router
+  // Entorno jsdom con fetch, Response, TextEncoder y streams de Node: lo que necesitan MSW 2, Apollo y React Router
   testEnvironment: 'jest-fixed-jsdom',
   setupFiles: ['<rootDir>/test/polyfills.js'],
   setupFilesAfterEnv: ['<rootDir>/test/setup.js'],
-  // jest.spyOn se deshace después de cada prueba, aunque la prueba falle
+  // Cada jest.spyOn se deshace después de cada prueba, aunque la prueba falle
   restoreMocks: true,
   moduleNameMapper: {
     // Jest no entiende import.meta.env: el único módulo que lo lee se cambia por su versión de pruebas
