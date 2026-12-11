@@ -21,6 +21,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 11-12-2026 | Páginas, rutas y flujos de integración (F7) | 226 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 11-12-2026 | Esqueleto accesible y lista anterior con el error | 228 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 11-12-2026 | Mi plan: registrar y seguir (F8) | 293 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 11-12-2026 | Insignia "En tu plan" y progreso en el inicio | 300 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -211,7 +212,7 @@ En la lista, al cambiar de categoría se sigue viendo la lista anterior hasta qu
 
 | Ruta | Página | Datos |
 | :--- | :--- | :--- |
-| `/` | Inicio: qué es Pulso y los accesos a la lista, completa o por categoría | — |
+| `/` | Inicio: qué es Pulso, el progreso de la semana (si hay plan, con un enlace a Mi plan) y los accesos a la lista, completa o por categoría | `localStorage` |
 | `/entrenamientos` | La lista, con la categoría en la URL (`?categoria=`) y la búsqueda por título | REST |
 | `/entrenamientos/:id` | El detalle: el encabezado (título, duración, categoría y nivel) y los ejercicios con sus series, descanso y calorías | REST (o `location.state`) + GraphQL |
 | `/mi-plan` | Mi plan: el progreso de la semana, los entrenamientos del plan, el historial y "Vaciar plan" | `localStorage` |
@@ -258,6 +259,7 @@ En la lista, al cambiar de categoría se sigue viendo la lista anterior hasta qu
   - una semana que cruza el fin del horario de verano: el domingo 5 de abril a las 23:00 todavía es de esa semana, aunque con un desfase fijo de UTC−3 parecería lunes;
   - una semana que cruza el año.
 - **`localStorage` con versión** (`{ version: 1, … }`). Un plan guardado que no se puede leer, de otra versión o con datos inválidos (título vacío, duración negativa, calorías con decimales, fecha inválida…) se descarta. La app vuelve a un plan vacío, registra el fallo con `registrarFallo` y no se rompe. Si el navegador bloquea el almacenamiento o no queda espacio, pasa lo mismo y el plan sigue en memoria.
+- **El progreso también está en el Inicio**, con el mismo `ResumenProgreso`, cuando hay plan (entrenamientos o sesiones). Sus pruebas usan una fecha de 2030, para que una página que leyera la fecha del equipo en vez del reloj de la app haga fallar la prueba.
 - **Contextos de estado y de acciones separados** (lección F2 de S3). Una prueba cuenta los renderizados y comprueba que quien solo usa las acciones no se vuelve a pintar al cambiar el plan.
 - **"Vaciar plan" con el `<dialog>` nativo** (`DialogoConfirmacion`, con `showModal()`). El navegador atrapa el foco, deja inerte el fondo y cierra con Escape, que cuenta como cancelar. El foco empieza en Cancelar, la opción que no borra nada.
 - **Los anuncios y el foco.** Registrar, quitar y vaciar se anuncian en un `<output>` ("Registraste una sesión de Tabata express."). Si el botón que tenía el foco desaparece, el foco pasa a un título: al de la lista después de quitar, y al `<h1>` después de vaciar. En Mi plan hay un "Registrar sesión" por fila, así que `BotonAccion` incluye siempre el entrenamiento en el nombre accesible ("Registrar sesión: Tabata express"). El nombre empieza con el texto visible, para el control por voz.

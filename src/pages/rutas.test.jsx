@@ -1,7 +1,42 @@
 import { screen, within } from '@testing-library/react'
 import { renderizarApp, ubicacionActual } from '../../test/renderizar.jsx'
+import { CLAVE_PLAN, VERSION_PLAN } from '../context/plan.js'
 
 const h1 = (name) => screen.findByRole('heading', { level: 1, name })
+
+// Miércoles 9 de enero de 2030 en Chile (lunes 7 a domingo 13): una semana que no es la de hoy,
+// para que una página que leyera la fecha del equipo en vez del reloj de la app haga fallar la prueba
+const reloj = () => new Date('2030-01-09T15:00:00Z')
+const tabata = { id: 'tabata-express', titulo: 'Tabata express', duracionMinutos: 20, caloriasTotales: 115 }
+const guardarPlan = (plan) => localStorage.setItem(CLAVE_PLAN, JSON.stringify({ version: VERSION_PLAN, entrenamientos: [], sesiones: [], ...plan }))
+const progreso = () => within(screen.getByRole('region', { name: 'Esta semana' })).getAllByRole('definition').map((valor) => valor.textContent)
+
+describe('inicio: el progreso de la semana, si hay plan', () => {
+  test('con sesiones esta semana muestra su progreso y lleva a Mi plan', async () => {
+    guardarPlan({
+      entrenamientos: [tabata],
+      sesiones: [{ entrenamientoId: 'tabata-express', titulo: 'Tabata express', minutos: 20, calorias: 115, fecha: '2030-01-08T12:00:00.000Z' }],
+    })
+    const { usuario } = renderizarApp('/', { reloj })
+
+    expect(screen.getByRole('region', { name: 'Esta semana' })).toHaveTextContent('del lunes 7 al domingo 13 de enero')
+    expect(progreso()).toEqual(['1', '20 min', '115 kcal'])
+    await usuario.click(screen.getByRole('link', { name: 'Ir a Mi plan' }))
+    expect(ubicacionActual()).toBe('/mi-plan')
+  })
+
+  test('con entrenamientos en el plan pero sin sesiones, el progreso en cero', () => {
+    guardarPlan({ entrenamientos: [tabata] })
+    renderizarApp('/', { reloj })
+    expect(progreso()).toEqual(['0', '0 min', '0 kcal'])
+  })
+
+  test('sin plan no muestra el progreso', () => {
+    renderizarApp('/', { reloj })
+    expect(screen.queryByRole('region', { name: 'Esta semana' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Ir a Mi plan' })).not.toBeInTheDocument()
+  })
+})
 
 describe('rutas: inicio y 404', () => {
   test('el inicio presenta Pulso y lleva a la lista, también filtrada por categoría', async () => {
