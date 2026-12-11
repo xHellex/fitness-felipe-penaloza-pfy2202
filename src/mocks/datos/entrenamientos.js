@@ -1,9 +1,11 @@
+import { CATEGORIAS as CATALOGO } from '../../utils/catalogo.js'
+
 /**
  * Entrenamientos de la API REST simulada: lo que muestra la lista (título, duración, categoría
  * y nivel). El detalle (ejercicios, repeticiones y calorías) vive en la API GraphQL, con el mismo id.
  * "natacion" es una categoría válida sin entrenamientos, para el estado vacío.
  */
-export const CATEGORIAS = ['cardio', 'fuerza', 'hiit', 'flexibilidad', 'movilidad', 'natacion']
+export const CATEGORIAS = CATALOGO.map((categoria) => categoria.id)
 export const NIVELES = ['principiante', 'intermedio', 'avanzado']
 
 const entrenamiento = (id, titulo, categoria, duracionMinutos, nivel, resumen) => ({

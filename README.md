@@ -17,6 +17,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 11-12-2026 | API REST, cliente y mensajes (F3) | 70 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 11-12-2026 | API GraphQL, Apollo y validaciones compartidas (F4) | 107 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 11-12-2026 | Hooks de lista y detalle (F5) | 132 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 11-12-2026 | Componentes (F6) | 186 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -147,6 +148,33 @@ query DetalleEntrenamiento($id: ID!) {
 
 **Un cliente Apollo nuevo por prueba.** `crearClienteApollo()` entrega un cliente con su propia caché cada vez. Una prueba muestra por qué: un cliente ya usado responde desde su caché sin hacer ninguna petición, aunque el servicio esté caído, mientras que un cliente nuevo sí pide los datos y recibe el error.
 
+## Componentes
+
+Organizados con diseño atómico en `src/components/`, con Tailwind CSS 4 (la paleta y las clases `.btn` y `.control` están en `src/index.css`):
+
+| Nivel | Componentes |
+| :--- | :--- |
+| Átomos | `Boton`, `Icono` (SVG propios), `Insignia`, `Esqueleto` |
+| Moléculas | `TarjetaEntrenamiento`, `FilaEjercicio`, `MensajeEstado`, `FiltroCategorias`, `BotonAccion` |
+| Organismos | `CabeceraSitio`, `PieSitio`, `ListaEntrenamientos`, `DetalleEjercicios` |
+| Plantillas | `PlantillaSitio` (salto al contenido, cabecera, aviso del modo demostración, contenido y pie), `FallaArranque` |
+
+**Regla de separación:** las moléculas y los organismos solo reciben props; las páginas coordinan los datos con los hooks; los hooks usan los servicios; y solo los servicios conocen `fetch` y Apollo.
+
+- **`MensajeEstado`** muestra los cuatro estados de una sección con el mismo criterio en toda la app. Con **cargando** (la primera vez, sin datos) muestra un aviso visible junto al esqueleto. Con **actualizando** (con datos a la vista) muestra **"Actualizando…" visible**, no solo para lectores de pantalla. Con **error** muestra el título y la sugerencia de la tabla de mensajes, y Reintentar solo si el tipo lo permite. Con **vacío** muestra un título, un detalle y una acción. Cada estado tiene su prueba.
+- **`FilaEjercicio`** muestra las series en los dos formatos: `3 × 12` por repeticiones o `3 × 45 s` por tiempo (`1 × 20 min` si pasa del minuto). Como el "×" se lee raro en voz alta, los lectores de pantalla reciben la frase completa ("3 series de 12 repeticiones"). Las dos ramas están probadas, con el singular y el caso sin descanso.
+- **`BotonAccion`** toma los textos, los íconos y los estados de **`ACCIONES` (`src/utils/acciones.js`), su única fuente**: "Agregar al plan", "En tu plan" (deshabilitado), "Registrar sesión" y "Quitar del plan".
+- **Botones de solo ícono con `aria-label`:** "Quitar del plan: *entrenamiento*" y "Borrar la búsqueda". Las pruebas los encuentran por ese nombre.
+- **`TarjetaEntrenamiento`** es un enlace en toda su superficie y lleva sus datos en `location.state`, para que el encabezado del detalle aparezca sin otra petición.
+- **El aviso del modo demostración** describe la falla en palabras de la persona ("el servicio caído") en vez del valor técnico de `?simular=`. "Salir del modo demostración" quita solo ese parámetro, sobre una copia de los parámetros.
+
+**Convenciones con prueba** (`src/components/convenciones.test.jsx`):
+
+- **Sin términos técnicos en los textos fijos:** se renderiza cada componente en cada uno de sus estados y se revisan el texto visible y los atributos que leen los lectores de pantalla (`aria-label`, `title`, `placeholder`, `alt`) con la lista de `test/lenguaje.js`.
+- **`data-testid` solo en lo que se repite:** las tarjetas (`tarjeta-entrenamiento`) y las filas de ejercicios (`fila-ejercicio`). Todo lo demás se busca por su rol y su texto. La prueba revisa todos los componentes y falla si aparece otro `data-testid`.
+
+**Diseño responsivo:** una columna en el teléfono, dos en tablet y tres en escritorio, con controles de al menos 44 × 44 px y `min-h-dvh`. Antes del commit se revisó con una prueba temporal de Cypress a **375 y 1280 px**, sobre una muestra con todos los componentes en sus estados. Se comprobó que no hay desplazamiento horizontal, que cada botón, enlace y control mide al menos 44 × 44 px, la cantidad de columnas (1 y 3) y que "Actualizando…" se ve. Las capturas se revisaron a ojo. La prueba y la muestra se borraron; las pruebas E2E definitivas llegan en F10.
+
 ## Hooks de datos
 
 Las páginas no llaman a los servicios directamente: usan estos hooks (`src/hooks/`), que entregan los mismos estados para REST y GraphQL.
@@ -178,7 +206,7 @@ En la lista, al cambiar de categoría se sigue viendo la lista anterior hasta qu
 
 ## Cómo se comprobó que las pruebas detectan errores
 
-Que una prueba pase no basta: también tiene que **fallar si el código se rompe**. En cada paso, un script cambia una línea del código a propósito, corre Jest y restaura el archivo. Cada cambio debe hacer fallar al menos una prueba. En F3 se rompieron 11 cosas, en F4 20 y en F5 23; al final todas fallaron, pero algunas solo después de corregir las pruebas:
+Que una prueba pase no basta: también tiene que **fallar si el código se rompe**. En cada paso, un script cambia una línea del código a propósito, corre Jest y restaura el archivo. Cada cambio debe hacer fallar al menos una prueba. En F3 se rompieron 11 cosas, en F4 20, en F5 23 y en F6 26; al final todas fallaron, pero algunas solo después de corregir las pruebas:
 
 - **La validación de la duración (F3).** Se quitó la validación de `duracionMinutos` del servicio REST y ninguna prueba falló. La prueba usaba un entrenamiento con el título vacío **y** la duración como texto (`'30'`), así que el servicio lo rechazaba igual, por el título. Se separó en un caso por campo, más un caso válido, y ahora quitar cualquier validación hace fallar su prueba. La regla quedó comentada en las pruebas: **un caso inválido rompe una sola regla**.
 - **Duraciones de 0, negativas o con decimales (F4).** Se cambió la validación de enteros positivos por `Number.isFinite`, y ninguna prueba falló: solo se probaba `'30'`, que las dos rechazan. Se agregaron pruebas para las validaciones compartidas (`src/services/validacion.test.js`) con `0`, `-5`, `2.5`, `'30'` y `NaN`.
