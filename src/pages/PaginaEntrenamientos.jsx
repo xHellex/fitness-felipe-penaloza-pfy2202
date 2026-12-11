@@ -4,6 +4,7 @@ import Boton from '../components/atoms/Boton.jsx'
 import FiltroCategorias from '../components/molecules/FiltroCategorias.jsx'
 import MensajeEstado from '../components/molecules/MensajeEstado.jsx'
 import ListaEntrenamientos, { EsqueletoLista } from '../components/organisms/ListaEntrenamientos.jsx'
+import { usePlan } from '../context/contextosPlan.js'
 import { useEntrenamientos } from '../hooks/useEntrenamientos.js'
 import { useTituloPagina } from '../hooks/useTituloPagina.js'
 import { CATEGORIAS, nombreCategoria } from '../utils/catalogo.js'
@@ -21,6 +22,7 @@ export default function PaginaEntrenamientos() {
   const categoria = parametros.get('categoria') ?? ''
   const simular = parametros.get('simular') ?? ''
   const consulta = useEntrenamientos({ categoria, simular })
+  const idsEnPlan = usePlan().entrenamientos.map(({ id }) => id)
   useTituloPagina('Entrenamientos')
 
   const elegirCategoria = (valor) => setParametros((previos) => conParametro(previos, 'categoria', valor))
@@ -60,7 +62,7 @@ export default function PaginaEntrenamientos() {
           </MensajeEstado>
         )}
         {consulta.error && consulta.datos && <p className="text-sm text-slate-600">Mientras tanto, sigues viendo la lista anterior.</p>}
-        {visibles?.length > 0 && <ListaEntrenamientos entrenamientos={visibles} busqueda={busquedaDetalle} origen={search} />}
+        {visibles?.length > 0 && <ListaEntrenamientos entrenamientos={visibles} busqueda={busquedaDetalle} origen={search} idsEnPlan={idsEnPlan} />}
       </section>
     </div>
   )

@@ -12,11 +12,11 @@ function Destino() {
   return <output>{`${pathname}${search} · ${state?.entrenamiento?.titulo}`}</output>
 }
 
-function renderizar(entrenamiento, busqueda) {
+function renderizar(entrenamiento, busqueda, { enPlan } = {}) {
   render(
     <MemoryRouter>
       <Routes>
-        <Route path="/" element={<TarjetaEntrenamiento entrenamiento={entrenamiento} busqueda={busqueda} />} />
+        <Route path="/" element={<TarjetaEntrenamiento entrenamiento={entrenamiento} busqueda={busqueda} enPlan={enPlan} />} />
         <Route path="/entrenamientos/:id" element={<Destino />} />
       </Routes>
     </MemoryRouter>,
@@ -33,6 +33,19 @@ describe('TarjetaEntrenamiento', () => {
     expect(tarjeta).toHaveTextContent('HIIT')
     expect(tarjeta).toHaveTextContent('Avanzado')
     expect(tarjeta).toHaveTextContent('Ocho rondas al máximo.')
+  })
+
+  test('si está en el plan muestra la insignia "En tu plan", de solo lectura: no es un botón', () => {
+    renderizar(tabata, '', { enPlan: true })
+
+    const tarjeta = screen.getByTestId('tarjeta-entrenamiento')
+    expect(tarjeta).toHaveTextContent('En tu plan')
+    expect(within(tarjeta).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  test('si no está en el plan no muestra la insignia', () => {
+    renderizar(tabata)
+    expect(screen.getByTestId('tarjeta-entrenamiento')).not.toHaveTextContent('En tu plan')
   })
 
   test('una duración de más de una hora se muestra en horas y minutos', () => {

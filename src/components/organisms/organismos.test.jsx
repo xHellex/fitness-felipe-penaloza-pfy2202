@@ -32,6 +32,13 @@ describe('ListaEntrenamientos', () => {
     expect(tarjetas.map((tarjeta) => within(tarjeta).getByRole('heading').textContent)).toEqual(['Carrera suave', 'Piernas y glúteos', 'Movilidad de caderas'])
   })
 
+  test('marca "En tu plan" solo en las tarjetas cuyos id están en idsEnPlan', () => {
+    conRouter(<ListaEntrenamientos entrenamientos={entrenamientos} idsEnPlan={['b']} />)
+
+    const conInsignia = screen.getAllByTestId('tarjeta-entrenamiento').filter((tarjeta) => tarjeta.textContent.includes('En tu plan'))
+    expect(conInsignia.map((tarjeta) => within(tarjeta).getByRole('heading').textContent)).toEqual(['Piernas y glúteos'])
+  })
+
   test('el esqueleto es un estado con nombre accesible y texto visible, y sus bloques no se anuncian', () => {
     render(<EsqueletoLista />)
 

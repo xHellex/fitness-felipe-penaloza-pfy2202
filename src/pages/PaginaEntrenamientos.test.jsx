@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { renderizarApp, ubicacionActual } from '../../test/renderizar.jsx'
 import { entrenamientos } from '../mocks/datos/entrenamientos.js'
 import { servidor } from '../mocks/node.js'
+import { CLAVE_PLAN, VERSION_PLAN } from '../context/plan.js'
 
 const tarjetas = () => screen.findAllByTestId('tarjeta-entrenamiento')
 const titulos = async () => (await tarjetas()).map((tarjeta) => within(tarjeta).getByRole('heading').textContent)
@@ -29,6 +30,17 @@ describe('lista de entrenamientos: flujo completo', () => {
     await usuario.click(screen.getByRole('link', { name: 'Volver a los entrenamientos' }))
     expect(ubicacionActual()).toBe('/entrenamientos?categoria=fuerza')
     expect(await titulos()).toEqual(['Fuerza de tren superior', 'Piernas y glúteos', 'Cuerpo completo con mancuernas'])
+  })
+
+  test('las tarjetas de los entrenamientos que ya están en el plan dicen "En tu plan"', async () => {
+    const tabata = { id: 'tabata-express', titulo: 'Tabata express', duracionMinutos: 20, caloriasTotales: 115 }
+    localStorage.setItem(CLAVE_PLAN, JSON.stringify({ version: VERSION_PLAN, entrenamientos: [tabata], sesiones: [] }))
+    renderizarApp('/entrenamientos?categoria=hiit')
+
+    const [primera, segunda] = await tarjetas()
+    expect(primera).toHaveTextContent('Tabata express')
+    expect(primera).toHaveTextContent('En tu plan')
+    expect(segunda).not.toHaveTextContent('En tu plan')
   })
 
   test('la categoría que llega en la URL queda elegida en el filtro', async () => {

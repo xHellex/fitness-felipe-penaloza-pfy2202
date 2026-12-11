@@ -4,13 +4,13 @@ import TarjetaEntrenamiento from '../molecules/TarjetaEntrenamiento.jsx'
 // Una columna en el teléfono, dos en tablet y tres en escritorio
 const grilla = 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3'
 
-/** Grilla de entrenamientos. Solo props: no sabe de dónde vienen los datos. */
-export default function ListaEntrenamientos({ entrenamientos, busqueda, origen }) {
+/** Grilla de entrenamientos. Solo props: no sabe de dónde vienen los datos. idsEnPlan: los que llevan "En tu plan". */
+export default function ListaEntrenamientos({ entrenamientos, busqueda, origen, idsEnPlan = [] }) {
   return (
     <ul aria-label="Entrenamientos" className={grilla}>
       {entrenamientos.map((entrenamiento) => (
         <li key={entrenamiento.id} className="flex">
-          <TarjetaEntrenamiento entrenamiento={entrenamiento} busqueda={busqueda} origen={origen} />
+          <TarjetaEntrenamiento entrenamiento={entrenamiento} busqueda={busqueda} origen={origen} enPlan={idsEnPlan.includes(entrenamiento.id)} />
         </li>
       ))}
     </ul>
