@@ -283,6 +283,20 @@ Que una prueba pase no basta: también tiene que **fallar si el código se rompe
 - **El esqueleto de la lista (F7).** Quitarlo no hacía fallar ninguna prueba de Jest, porque era puramente visual. Ahora es el aviso de carga de la lista: un `role="status"` con nombre accesible y texto visible ("Cargando entrenamientos…"), y bloques grises ocultos para los lectores de pantalla. Quitar el esqueleto, su `role` o su nombre hace fallar 2 o 3 pruebas.
 - **El reloj de la página y el cierre del diálogo (F8).** Calcular el progreso con `new Date()` en vez del reloj de la app no hizo fallar nada: el día de la prueba (11 de diciembre) caía en la misma semana que la fecha fija de las pruebas (el 9). Se agregó una prueba con una fecha de otro año. Llamar a Cancelar también al cerrar el diálogo desde el código (después de confirmar) tampoco se notaba. Se agregó esa comprobación.
 
+## Pruebas E2E con Cypress
+
+Cypress prueba el **build de producción** (`vite build` y `vite preview`) en Chrome, con MSW activo en el navegador, igual que en el sitio publicado. `npm run e2e` lo hace todo; `npm run e2e:abrir` abre la interfaz.
+
+| Archivo | Prueba |
+| :--- | :--- |
+| `00-humo.cy.js` | La portada y la lista llegan desde la API simulada. Va primero y confirma la configuración |
+
+**Reglas de las E2E:**
+
+- **La consola sin errores en todos los flujos.** `cypress/support/e2e.js` espía `console.error` en cada página que carga la app (también después de `cy.reload()`). Al terminar cada prueba, la hace fallar si la app lo llamó. `console.warn` no cuenta: en el modo demostración la app registra ahí las fallas simuladas, a propósito. Se comprobó con una prueba temporal: un `console.warn` pasa, un `console.error` falla, también después de recargar.
+- **Sin `cy.wait(ms)` ni `cy.intercept`.** Las pruebas esperan lo que ve la persona, y usan las respuestas reales de MSW. El lint lo impide: `cypress/no-unnecessary-waiting` del plugin y una regla propia (`no-restricted-properties`) para `cy.intercept`. Se comprobó con un archivo temporal.
+- **Teclado real** con `cypress-real-events` (`realPress`), por el protocolo de Chrome, no con eventos simulados.
+
 ## Linting
 
 `npm run lint` revisa todo el proyecto con ESLint 10. Además de las reglas recomendadas de JavaScript, React Hooks, Testing Library, jest-dom y Cypress, el proyecto tiene **reglas propias** (`eslint.config.js`), cada una con un comentario que explica qué previene:

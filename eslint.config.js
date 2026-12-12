@@ -74,5 +74,9 @@ export default defineConfig([
     files: ['cypress/**/*.js'],
     extends: [pluginCypress.configs.recommended],
     languageOptions: { globals: globals.mocha },
+    rules: {
+      // Las E2E usan las respuestas reales de MSW en el navegador: interceptarlas probaría otra cosa
+      'no-restricted-properties': ['error', { object: 'cy', property: 'intercept', message: 'Las E2E usan MSW tal como corre en el sitio: sin cy.intercept.' }],
+    },
   },
 ])
