@@ -52,6 +52,17 @@ describe('query DetalleEntrenamiento', () => {
     }
   })
 
+  // Incluso el yoga suave gasta unas 2,5 kcal por minuto; el entrenamiento más intenso no pasa de 15
+  test('las calorías de cada entrenamiento son creíbles para su duración: entre 2 y 15 kcal por minuto', async () => {
+    const increibles = []
+    for (const { id, duracionMinutos } of await listaRest()) {
+      const { caloriasTotales, ejercicios } = (await consultar(id)).data.entrenamiento
+      const porMinuto = caloriasTotales / duracionMinutos
+      if (ejercicios.length > 0 && (porMinuto < 2 || porMinuto > 15)) increibles.push(`${id}: ${porMinuto.toFixed(1)} kcal/min`)
+    }
+    expect(increibles).toEqual([])
+  })
+
   test('todo ejercicio tiene exactamente uno de repeticiones o duracionSegundos, y hay de los dos tipos', async () => {
     const ejercicios = []
     for (const { id } of await listaRest()) {

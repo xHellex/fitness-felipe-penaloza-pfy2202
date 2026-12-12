@@ -83,9 +83,12 @@ export const detalles = {
     'Posturas suaves para estirar la espalda y la parte posterior de las piernas. Respira lento en cada una.',
     ['Mat de yoga'],
     [
-      porTiempo('Perro boca abajo', 3, 45, 15, 12, ['isquiotibiales', 'hombros']),
-      porTiempo('Pinza sentada', 3, 60, 15, 10, ['isquiotibiales', 'espalda']),
-      porTiempo('Postura del niño', 2, 60, 0, 6, ['espalda']),
+      porTiempo('Respiración y movilidad suave', 1, 300, 0, 12, ['espalda']),
+      porTiempo('Perro boca abajo', 4, 60, 30, 18, ['isquiotibiales', 'hombros']),
+      porTiempo('Guerrero II', 4, 60, 30, 22, ['piernas', 'caderas']),
+      porTiempo('Pinza sentada', 4, 90, 30, 18, ['isquiotibiales', 'espalda']),
+      porTiempo('Postura de la paloma', 4, 90, 30, 16, ['caderas', 'glúteos']),
+      porTiempo('Postura del niño', 1, 300, 0, 8, ['espalda']),
     ],
   ),
   // Sin ejercicios cargados todavía: es el estado vacío del detalle
@@ -98,9 +101,10 @@ export const detalles = {
     'Rotaciones y aperturas para que las caderas y la columna se muevan con más libertad.',
     ['Colchoneta'],
     [
-      porRepeticiones('Círculos de cadera', 2, 10, 20, 10, ['caderas']),
-      porRepeticiones('Gato y vaca', 2, 12, 20, 8, ['columna']),
-      porTiempo('Postura del pichón', 2, 45, 15, 6, ['caderas', 'glúteos']),
+      porRepeticiones('Círculos de cadera', 3, 10, 20, 14, ['caderas']),
+      porRepeticiones('Gato y vaca', 3, 12, 20, 12, ['columna']),
+      porRepeticiones('Rotación torácica en cuadrupedia', 3, 10, 20, 12, ['columna', 'hombros']),
+      porTiempo('Postura del pichón', 3, 60, 20, 12, ['caderas', 'glúteos']),
     ],
   ),
 }

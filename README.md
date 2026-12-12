@@ -9,7 +9,7 @@ Aplicación React para seguir entrenamientos: la lista llega por una API REST si
 
 | Comprobación | Resultado |
 | :--- | :--- |
-| Pruebas de Jest + React Testing Library | **303 de 303**, en 37 archivos |
+| Pruebas de Jest + React Testing Library | **304 de 304**, en 37 archivos |
 | Cobertura (`npm run test:coverage`) | **100 %** en sentencias (527/527), ramas (375/375), funciones (173/173) y líneas (441/441), con **umbral obligatorio del 90 %** |
 | Pruebas E2E con Cypress 16.5.0 | **6 de 6** (5 flujos + 1 de humo), sin reintentos, en Chrome 158 y en Electron |
 | `npm run lint` | Sin errores ni avisos |
@@ -54,6 +54,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 11-12-2026 | Mi plan: registrar y seguir (F8) | 293 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 11-12-2026 | Insignia "En tu plan" y progreso en el inicio | 300 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 11-12-2026 | Un 200 en HTML en la API es `sin-servicio` | 303 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 11-12-2026 | Calorías creíbles para la duración (Yoga y Movilidad) | 304 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -192,6 +193,7 @@ query DetalleEntrenamiento($id: ID!) {
 - **`caloriasTotales` es la suma de las calorías de los ejercicios.** El handler la calcula, así que no se puede desalinear de los datos. Una prueba lo comprueba en todos los entrenamientos y `interpretarDetalle` rechaza una respuesta que no cumpla.
 - **Exactamente uno de `repeticiones` o `duracionSegundos`:** un ejercicio es por repeticiones (`3 × 12`) o por tiempo (`3 × 45 s`), nunca ambos ni ninguno. Una prueba lo revisa en todos los ejercicios y comprueba que hay de los dos tipos.
 - **Los ids de los ejercicios no se repiten**, porque Apollo guarda en su caché un objeto por `__typename` e `id`.
+- **Las calorías son creíbles para la duración:** entre 2 y 15 kcal por minuto en cada entrenamiento. La regla se agregó al revisar la app, cuando Yoga para la flexibilidad (35 min) mostraba 28 kcal; la prueba falló con Yoga y con Movilidad de caderas y columna, y se completaron sus ejercicios (ahora 94 y 50 kcal).
 
 **Validación y errores.** `interpretarDetalle` (`src/services/graphql/detalle.js`) valida la forma antes de entregarla a la interfaz. `traducirErrorGraphql` (`src/services/graphql/errores.js`) traduce los errores de Apollo a **la misma tabla de mensajes de REST**, así la interfaz muestra un solo formato y aplica la misma regla de Reintentar. Las pruebas usan los errores reales de Apollo, provocados con MSW:
 
@@ -328,7 +330,7 @@ En la lista, al cambiar de categoría se sigue viendo la lista anterior hasta qu
 
 ## Pruebas
 
-**Organización.** Cada prueba vive junto a su archivo (`Componente.test.jsx` al lado de `Componente.jsx`): 37 archivos de Jest con 303 pruebas.
+**Organización.** Cada prueba vive junto a su archivo (`Componente.test.jsx` al lado de `Componente.jsx`): 37 archivos de Jest con 304 pruebas.
 
 | Capa | Archivos | Qué prueban | Herramientas |
 | :--- | :-: | :--- | :--- |
@@ -504,7 +506,7 @@ Todas se tomaron el 11-12-2026 sobre el build de producción (`vite build` + `vi
 | ![Mi plan en móvil](docs/capturas/mi-plan-movil.png) | Mi plan en móvil | Cypress 16.5.0, Chrome 158, 375 × 2700 px (página completa) |
 | ![Salida de npm run e2e](docs/capturas/npm-run-e2e.png) | `npm run e2e`: 6 de 6 en Chrome 158 sin interfaz, sin reintentos | Salida real de la terminal, reproducida como imagen, 860 × 1020 px |
 | ![Interfaz de Cypress](docs/capturas/cypress-run-all-specs.png) | `npm run e2e:abrir` con "Run All Specs" en verde | Cypress 16.5.0, captura del autor |
-| ![Cobertura en la consola](docs/capturas/cobertura-consola.png) | `npm run test:coverage`: 303 pruebas y 100 % en las cuatro métricas | Salida real de la terminal, reproducida como imagen, 780 × 1760 px |
+| ![Cobertura en la consola](docs/capturas/cobertura-consola.png) | `npm run test:coverage`: 304 pruebas y 100 % en las cuatro métricas | Salida real de la terminal, reproducida como imagen, 780 × 1760 px |
 | ![Cobertura en HTML](docs/capturas/cobertura-html.png) | El reporte HTML de Istanbul (`coverage/lcov-report/index.html`) | Chrome 158, 1280 × 1400 px |
 
 ## Solución de problemas
