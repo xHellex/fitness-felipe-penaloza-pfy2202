@@ -5,7 +5,38 @@ Autor: Felipe Peñaloza.
 
 Aplicación React para seguir entrenamientos: la lista llega por una API REST simulada y el detalle (ejercicios, repeticiones y calorías) por una API GraphQL simulada, ambas con MSW.
 
-> En desarrollo. Este README se completa con los resultados, la API, el linting, las pruebas y las E2E.
+## Resultado (11-12-2026)
+
+| Comprobación | Resultado |
+| :--- | :--- |
+| Pruebas de Jest + React Testing Library | **300 de 300**, en 37 archivos |
+| Cobertura (`npm run test:coverage`) | **100 %** en sentencias (525/525), ramas (371/371), funciones (173/173) y líneas (438/438), con **umbral obligatorio del 90 %** |
+| Pruebas E2E con Cypress 16.5.0 | **6 de 6** (5 flujos + 1 de humo), sin reintentos, en Chrome 158 y en Electron |
+| `npm run lint` | Sin errores ni avisos |
+| `npm run build` | Compila (ver [la nota del tamaño](#nota-el-aviso-de-tamaño-del-build)) |
+
+Todo se corrió en el PC del autor (Windows 10, Node 22.23.2). El workflow de GitHub Actions (`.github/workflows/pruebas.yml`) corre lint, Jest con cobertura y Cypress en Chrome en cada push; su resultado se verá en el repositorio publicado.
+
+## Pauta: dónde se demuestra cada criterio
+
+| # | Criterio (pts) | Dónde se demuestra |
+| :-: | :--- | :--- |
+| 1 | Construcción y funcionamiento del frontend (20) | [Cómo usar Pulso](#cómo-usar-pulso), [Arquitectura](#arquitectura), [API REST](#api-rest-simulada), [API GraphQL](#api-graphql-simulada), [Componentes](#componentes), [Páginas y rutas](#páginas-y-rutas), [Mi plan](#mi-plan), [Capturas](#capturas) |
+| 2 | Jest (10) | [Pruebas](#pruebas): organización, convenciones y escenarios de falla; [Cómo se comprobó que las pruebas detectan errores](#cómo-se-comprobó-que-las-pruebas-detectan-errores) |
+| 3 | React Testing Library (10) | [Pruebas](#pruebas), [Hooks de datos](#hooks-de-datos), la [tabla de escenarios de carga](#páginas-y-rutas) y [Mi plan](#mi-plan) (diálogo, foco y anuncios) |
+| 4 | Cobertura, 90 % (25) | [Resultado](#resultado-11-12-2026), [Exclusiones de cobertura](#exclusiones-de-cobertura) (con la prueba de que el umbral corta), capturas de la cobertura |
+| 5 | Cypress (10) | [Pruebas E2E con Cypress](#pruebas-e2e-con-cypress): configuración, reglas, fixtures y selectores |
+| 6 | Pruebas E2E, 4 flujos (25) | [Pruebas E2E con Cypress](#pruebas-e2e-con-cypress): 5 flujos principales + humo, captura de `npm run e2e` |
+| — | Guía S8: ESLint con reglas propias | [Linting](#linting) y [Preguntas activadoras](#preguntas-activadoras-de-la-guía) |
+| — | Feedback de S4 a S7 | [Feedback aplicado](#feedback-aplicado-de-s4-a-s7) |
+
+## Cómo usar Pulso
+
+1. **Inicio:** elige "Ver entrenamientos" o una categoría.
+2. **Lista:** filtra por categoría (queda en la URL) o busca por título.
+3. **Detalle:** abre un entrenamiento para ver sus ejercicios, series, descanso y calorías, y pulsa **"Agregar al plan"**.
+4. **Mi plan:** pulsa **"Registrar sesión"** cada vez que completes un entrenamiento. El progreso de la semana (sesiones, minutos y calorías) y el historial se actualizan, y se guardan en el navegador.
+5. **Modo demostración:** agrega `?simular=servidor`, `?simular=red` o `?simular=forma` a la lista, o `?simular=graphql` a un detalle, para ver cómo la app se recupera de las fallas.
 
 ## Registro de pruebas
 
@@ -37,6 +68,27 @@ npm run e2e             # Cypress sin interfaz, en Chrome
 npm run e2e:abrir       # la interfaz de Cypress
 npm run e2e:electron    # Cypress en Electron, sin necesitar Chrome
 ```
+
+Si al reiniciar `npm run dev` aparece un aviso de `FetchEvent` en la consola, ver [Solución de problemas](#solución-de-problemas).
+
+## Arquitectura
+
+```text
+src/
+  main.jsx, arranque.jsx   arranque: MSW primero, después la app (o FallaArranque)
+  App.jsx                  rutas y proveedores (Apollo, plan, router)
+  pages/                   coordinan los datos de cada ruta con los hooks
+  components/              diseño atómico: atoms, molecules, organisms, templates
+  hooks/                   estados de carga, error y datos para REST y GraphQL
+  services/rest|graphql/   únicos que conocen fetch y Apollo; validan y traducen errores
+  context/                 el plan: reducer puro, contextos de estado y de acciones
+  mocks/                   handlers de MSW y datos, los mismos en el navegador y en Jest
+  utils/                   funciones puras (acciones, parámetros, formato, registro)
+test/                      ayudas de Jest (render con rutas y MSW, escuchas, polyfills)
+cypress/                   pruebas E2E, fixtures propios y comandos
+```
+
+**Regla de separación:** las moléculas y los organismos solo reciben props; las páginas coordinan los datos con los hooks; los hooks usan los servicios; y solo los servicios conocen `fetch` y Apollo. Así cada capa se prueba sola: los servicios contra MSW, los hooks con `renderHook`, los componentes con props y las páginas como flujos completos.
 
 ## Arranque de la aplicación
 
@@ -164,7 +216,7 @@ Organizados con diseño atómico en `src/components/`, con Tailwind CSS 4 (la pa
 | Organismos | `CabeceraSitio`, `PieSitio`, `ListaEntrenamientos`, `DetalleEjercicios`, `PlanSemanal`, `HistorialSesiones` |
 | Plantillas | `PlantillaSitio` (salto al contenido, cabecera, aviso del modo demostración, contenido y pie), `FallaArranque` |
 
-**Regla de separación:** las moléculas y los organismos solo reciben props; las páginas coordinan los datos con los hooks; los hooks usan los servicios; y solo los servicios conocen `fetch` y Apollo.
+Siguen la [regla de separación](#arquitectura).
 
 - **`MensajeEstado`** muestra los cuatro estados de una sección con el mismo criterio en toda la app. Con **cargando** (la primera vez, sin datos) muestra un aviso visible junto al esqueleto. En la lista, el aviso es el propio esqueleto (`EsqueletoLista`, con `role="status"`), para que haya un solo estado que anunciar. Con **actualizando** (con datos a la vista) muestra **"Actualizando…" visible**, no solo para lectores de pantalla. Con **error** muestra el título y la sugerencia de la tabla de mensajes, y Reintentar solo si el tipo lo permite. Con **vacío** muestra un título, un detalle y una acción. Cada estado tiene su prueba.
 - **`FilaEjercicio`** muestra las series en los dos formatos: `3 × 12` por repeticiones o `3 × 45 s` por tiempo (`1 × 20 min` si pasa del minuto). Como el "×" se lee raro en voz alta, los lectores de pantalla reciben la frase completa ("3 series de 12 repeticiones"). Las dos ramas están probadas, con el singular y el caso sin descanso.
@@ -178,7 +230,7 @@ Organizados con diseño atómico en `src/components/`, con Tailwind CSS 4 (la pa
 - **Sin términos técnicos en los textos fijos:** se renderiza cada componente en cada uno de sus estados y se revisan el texto visible y los atributos que leen los lectores de pantalla (`aria-label`, `title`, `placeholder`, `alt`) con la lista de `test/lenguaje.js`.
 - **`data-testid` solo en lo que se repite:** las tarjetas (`tarjeta-entrenamiento`) y las filas de ejercicios (`fila-ejercicio`), del plan (`fila-plan`) y del historial (`fila-sesion`). Todo lo demás se busca por su rol y su texto. La prueba revisa todos los componentes y falla si aparece otro `data-testid`.
 
-**Diseño responsivo:** una columna en el teléfono, dos en tablet y tres en escritorio, con controles de al menos 44 × 44 px y `min-h-dvh`. Antes del commit se revisó con una prueba temporal de Cypress a **375 y 1280 px**, sobre una muestra con todos los componentes en sus estados. Se comprobó que no hay desplazamiento horizontal, que cada botón, enlace y control mide al menos 44 × 44 px, la cantidad de columnas (1 y 3) y que "Actualizando…" se ve. Las capturas se revisaron a ojo. La prueba y la muestra se borraron; las pruebas E2E definitivas llegan en F10.
+**Diseño responsivo:** una columna en el teléfono, dos en tablet y tres en escritorio, con controles de al menos 44 × 44 px y `min-h-dvh`. Antes del commit se revisó con una prueba temporal de Cypress a **375 y 1280 px**, sobre una muestra con todos los componentes en sus estados. Se comprobó que no hay desplazamiento horizontal, que cada botón, enlace y control mide al menos 44 × 44 px, la cantidad de columnas (1 y 3) y que "Actualizando…" se ve. Las capturas se revisaron a ojo. La prueba y la muestra se borraron; hoy lo cubre el flujo E2E en móvil (`05-movil.cy.js`).
 
 ## Hooks de datos
 
@@ -272,6 +324,44 @@ En la lista, al cambiar de categoría se sigue viendo la lista anterior hasta qu
 1. **El foco después de vaciar.** Terminaba en `<body>`: mientras el diálogo modal está abierto la página es inerte, así que el `focus()` sobre el `<h1>` no hacía nada. Después, al cerrarse, el diálogo devolvía el foco al botón "Vaciar plan", que ya no existía. Primero se mejoró el polyfill de `<dialog>` de las pruebas (`test/polyfills.js`), que ahora devuelve el foco como el navegador, y la prueba de RTL reprodujo el error. Después se corrigió: el foco se mueve en un efecto que corre cuando el diálogo ya se cerró.
 2. **"Se quitarán el entrenamiento"**, con un solo entrenamiento. Se agregó la prueba del singular y se corrigió.
 
+## Pruebas
+
+**Organización.** Cada prueba vive junto a su archivo (`Componente.test.jsx` al lado de `Componente.jsx`): 37 archivos de Jest con 300 pruebas.
+
+| Capa | Archivos | Qué prueban | Herramientas |
+| :--- | :-: | :--- | :--- |
+| Servicios REST y GraphQL, validación y mensajes | 8 | Cada respuesta y cada falla de la API traducida a un tipo de error | Jest + MSW (`setupServer`) |
+| Handlers y datos del mock | 3 | Los contratos de las dos APIs y la coherencia entre ellas (prueba cruzada) | Jest + MSW |
+| Hooks | 3 | `cargando` frente a `actualizando`, cancelación, Reintentar, peticiones contadas | `renderHook` de RTL + MSW |
+| Plan (`context/`) | 2 | El reducer puro, la semana en hora de Chile, `localStorage` con versión, contextos separados | Jest, reloj inyectado |
+| Componentes | 11 | Cada estado de cada componente, nombres accesibles, convenciones del proyecto | RTL + `user-event` |
+| Páginas | 5 | Flujos completos con las rutas reales, Apollo y MSW, incluida la tabla de escenarios de carga | RTL + `MemoryRouter` + MSW |
+| Arranque, App y utilidades | 5 | El arranque con sus fallas, las rutas y las funciones puras | Jest + RTL |
+
+**Convenciones**, varias con su propia prueba:
+
+- **Comportamiento, no implementación:** se busca por rol y texto (`getByRole`, `findByText`), como una persona; `data-testid` solo en lo que se repite, y `src/components/convenciones.test.jsx` falla si aparece otro.
+- **Nombres descriptivos en español** y un caso inválido rompe **una sola regla**, para que cada validación tenga una prueba que falle sin ella.
+- **Pruebas independientes:** `test/renderizar.jsx` crea un cliente Apollo nuevo por prueba, y `test/setup.js`, en cada `afterEach`, reinicia los handlers de MSW, retira las escuchas de peticiones (`test/escuchas.js`) y vacía `localStorage`. Una petición sin simular hace fallar la prueba.
+- **Sin la hora del sistema:** el plan recibe `ahora` o un `reloj`, y las fechas de las pruebas de páginas son de 2030, para que leer la fecha del equipo se note.
+- **Sin términos técnicos en pantalla:** los mensajes se revisan con la lista de `test/lenguaje.js`.
+- **Sin promesas sin manejar:** Jest 30 hace fallar la prueba si queda una.
+
+**Escenarios de falla cubiertos**, en Jest y en el flujo E2E 4:
+
+| Escenario | Cómo se provoca | Qué comprueba la prueba |
+| :--- | :--- | :--- |
+| Servicio caído (REST 5xx) | `?simular=servidor` o un handler con 500 | Mensaje claro con Reintentar, y Reintentar vuelve a pedir |
+| Sin conexión | `?simular=red` o `HttpResponse.error()` | "Sin conexión", con Reintentar |
+| Respuesta con forma inesperada o que no es JSON | `?simular=forma` o un handler con texto | "Información incompleta", sin Reintentar |
+| Lista vacía | `?categoria=natacion` | Estado vacío con una acción |
+| Error GraphQL, 5xx o red en el detalle | `?simular=graphql` o handlers de prueba | El encabezado REST sigue visible y los ejercicios muestran el error |
+| Entrenamiento inexistente | `/entrenamientos/no-existe` | Sin Reintentar, con un enlace a la lista |
+| Sin la API simulada (404 del hosting) | Un 404 sin JSON | "Recarga la página", sin Reintentar |
+| Cambio de categoría que falla | Un handler que falla la segunda vez | La lista anterior sigue a la vista bajo el error |
+| Arranque sin Service Worker o con MSW fallido | Dependencias inyectadas en `iniciarAplicacion` | `FallaArranque` en vez de una pantalla en blanco |
+| Plan guardado dañado, de otra versión o almacenamiento bloqueado | `localStorage` de prueba | Plan vacío, fallo registrado, la app no se rompe |
+
 ## Cómo se comprobó que las pruebas detectan errores
 
 Que una prueba pase no basta: también tiene que **fallar si el código se rompe**. En cada paso, un script cambia una línea del código a propósito, corre Jest y restaura el archivo. Cada cambio debe hacer fallar al menos una prueba. En F3 se rompieron 11 cosas, en F4 20, en F5 23, en F6 26, en F7 20 y en F8 32; al final todas fallaron, pero algunas solo después de corregir las pruebas:
@@ -347,6 +437,73 @@ Se mide todo `src/`, también los archivos que ninguna prueba importa. Solo se e
 **El umbral del 90 % corta.** Como la cobertura real es 100 %, no se puede probar fijando un umbral por encima del valor real. Por eso se probó al revés, sin tocar `jest.config.js`: se agregó un archivo temporal con 70 funciones sin pruebas. Con las 300 pruebas pasando, Jest informó que las sentencias (78,94 %), las líneas (86,22 %) y las funciones (71,19 %) no alcanzaban el 90 %, y `npm run test:coverage` terminó con el código 1. Así falla también el job de GitHub Actions, que corre ese mismo comando. Sin el archivo, el código volvió a 0.
 
 **Cobertura no es calidad.** El 100 % solo dice que cada línea se ejecutó en alguna prueba, no que una prueba falle si esa línea se rompe. Eso se comprueba aparte, rompiendo el código a propósito (ver [Cómo se comprobó que las pruebas detectan errores](#cómo-se-comprobó-que-las-pruebas-detectan-errores)): varias líneas cubiertas no hacían fallar ninguna prueba hasta que se corrigieron las pruebas.
+
+## Feedback aplicado de S4 a S7
+
+**S7 (Rumbo Viajes):**
+
+| Observación | Cómo quedó en S8 |
+| :--- | :--- |
+| El aviso de arranque fallido se armaba con `innerHTML` | `FallaArranque` es un componente de React, y el lint prohíbe `innerHTML`, `outerHTML` y `dangerouslySetInnerHTML` ([Arranque](#arranque-de-la-aplicación), [Linting](#linting)) |
+| `onUnhandledRequest: 'bypass'` podía ocultar endpoints sin simular | En desarrollo, MSW avisa de cada petición a la API sin simular y deja pasar solo los archivos de Vite; en Jest, una petición sin simular hace fallar la prueba (`src/mocks/sinSimular.js`) |
+| Se mutaba el `URLSearchParams` recibido | `conParametro` trabaja sobre una copia, con su prueba. El lint no detecta la mutación por método (`.set()`), y eso quedó documentado en [Linting](#linting) |
+| El texto del botón se repetía en las tarjetas | `ACCIONES` (`src/utils/acciones.js`) es la única fuente de textos, íconos y estados de `BotonAccion` y de la insignia "En tu plan"; `sonarjs/no-identical-functions` impide funciones repetidas |
+| Lenguaje técnico en un mensaje para la persona | La tabla de mensajes separa lo que se muestra de `ayudaTecnica`, que solo va a la consola de desarrollo; una prueba y el flujo E2E 4 lo revisan |
+| `catch` vacío | `registrarFallo` en cada fallo esperado; `no-empty` y `no-empty-function` como error |
+| Una escucha de MSW que solo se retiraba al final de la prueba | `test/setup.js` retira todas las escuchas en `afterEach`, aunque la prueba falle |
+| Cypress importaba los datos del mock | Fixtures propios escritos a mano; se comprobó que un cambio en el mock hace fallar los flujos ([E2E](#pruebas-e2e-con-cypress)) |
+| `main.jsx` excluido de la cobertura sin cubrir el arranque | El arranque vive en `src/arranque.jsx`, con pruebas y medido. Quedan 3 exclusiones, cada una justificada ([Exclusiones](#exclusiones-de-cobertura)) |
+| Ampliar los escenarios de falla | [Tabla de escenarios de falla](#pruebas), en Jest y en el flujo E2E 4 |
+| Reglas de lint para mutaciones, duplicación y `catch` vacíos | `no-param-reassign` con props, `sonarjs/no-identical-functions`, `no-empty` y `no-empty-function`, cada una comprobada con un archivo temporal |
+
+**S4 a S6:**
+
+| Entrega | Observación | Cómo quedó en S8 |
+| :-: | :--- | :--- |
+| S4 | Validar que las respuestas tengan la forma esperada | Los servicios REST y `interpretarDetalle` validan antes de entregar los datos; `?simular=forma` lo muestra |
+| S4 | Mostrar "Actualizando…" al recargar datos ya visibles | `cargando` y `actualizando` son estados distintos; "Actualizando…" es visible, con prueba de RTL |
+| S4 | Cada consulta de una vista con sus propios estados | En el detalle, el encabezado (REST) y los ejercicios (GraphQL) cargan y fallan por separado |
+| S4 | Un criterio uniforme para Reintentar | Una sola tabla de mensajes decide Reintentar por tipo de error, para REST y GraphQL |
+| S4 | Un mensaje cuando la lista llega vacía | La categoría vacía, el detalle sin ejercicios y el plan vacío tienen su estado vacío con acción |
+| S4 | La caché propia crecía sin límite y hacía renderizar consultas ajenas | No hay caché propia ni contexto global de datos: GraphQL usa la caché normalizada de Apollo, y el único contexto es el del plan, con estado y acciones separados |
+| S4 | Cancelar las peticiones pendientes al salir de una vista | `AbortController` en `useRecursoRest`; una cancelación no se muestra ni se registra como fallo |
+| S4 | Recorrer la primera carga, el regreso y lo que pasa después, con mensajes, datos conservados y peticiones | La [tabla de escenarios de carga](#páginas-y-rutas): una prueba por fila, que cuenta las peticiones, más la comprobación con Resource Timing en el navegador |
+| S5 | Mantener el registro de pruebas | El [registro](#registro-de-pruebas) se actualizó en el mismo commit que cambiaba las pruebas |
+| S5 | Identificar el navegador y el tamaño en las capturas | Cada [captura](#capturas) indica la herramienta, la versión, el navegador, el tamaño y la fecha |
+| S6 | Revisar las ramas sin cobertura | 100 % de ramas, sin `istanbul ignore`; las dos ramas de `FilaEjercicio` (repeticiones o tiempo) tienen prueba |
+| S6 | Mantener las pruebas y su documentación al día | La misma regla del registro |
+
+## Preguntas activadoras de la guía
+
+**1. ¿Cómo contribuye el linting a mejorar la calidad y la mantenibilidad del código en un proyecto frontend?**
+Detecta errores antes de ejecutar el código y hace que todo el proyecto siga las mismas reglas, sin depender de que alguien lo note en una revisión. En Pulso, `no-empty` impide un `catch {}` que silencie un fallo (fue una observación de S7), `react-hooks` marca efectos con dependencias incompletas, y `cypress/no-unnecessary-waiting` evita pruebas E2E lentas e inestables por esperas fijas. Como `npm run lint` corre en CI, un cambio que rompe una regla no pasa.
+
+**2. ¿Cuáles son las principales diferencias entre Jest y React Testing Library, y cómo se complementan?**
+Jest es el ejecutor: encuentra las pruebas, las corre, ofrece `expect`, los mocks, los temporizadores y la cobertura. React Testing Library renderiza componentes en el DOM de jsdom y los consulta como lo haría una persona (por rol, etiqueta y texto). En Pulso, las funciones puras (`planReducer`, `inicioDeSemana`, los servicios) se prueban solo con Jest, y los componentes y las páginas con RTL sobre Jest: por ejemplo, `PaginaMiPlan.test.jsx` hace clic en "Vaciar plan", espera el diálogo por su rol y comprueba adónde va el foco, mientras Jest mide la cobertura y aplica el umbral del 90 %.
+
+**3. ¿Qué ventajas ofrece configurar reglas personalizadas en ESLint?**
+Permite convertir en regla los errores propios del proyecto y del equipo, para que no se repitan. En Pulso, cada observación de S7 que se podía detectar se volvió una regla: `no-restricted-properties` contra `innerHTML` y contra `cy.intercept` (las E2E usan las respuestas reales de MSW), `no-param-reassign` con props y `sonarjs/no-identical-functions`. Cada regla se comprobó con un archivo que la violaba, y así se vio también lo que no detectan (la mutación por método), que se cubrió con una prueba.
+
+## Nota: el aviso de tamaño del build
+
+`npm run build` avisa que el archivo principal pasa de 500 kB: mide **629 kB** (185 kB con gzip). Al terminar la API GraphQL (F4) medía 617 kB; creció con las páginas y Mi plan. La mayor parte son React, React Router y Apollo Client, que se usan desde la primera pantalla. No se dividió en más archivos porque la app tiene 4 rutas pequeñas y todas usan esas mismas bibliotecas: separarlas solo agregaría peticiones. MSW, que pesa 444 kB, **ya va en un archivo aparte**: `arranque.jsx` lo carga con un `import()` dinámico. **No se subió `chunkSizeWarningLimit`** para esconder el aviso: queda a la vista por si el tamaño sigue creciendo.
+
+## Capturas
+
+Todas se tomaron el 11-12-2026 sobre el build de producción (`vite build` + `vite preview`), con MSW activo.
+
+| Captura | Qué muestra | Herramienta y tamaño |
+| :--- | :--- | :--- |
+| ![Lista en escritorio](docs/capturas/lista-escritorio.png) | La lista de entrenamientos, con la insignia "En tu plan" | Cypress 16.5.0, Chrome 158, 1280 × 1500 px |
+| ![Detalle en escritorio](docs/capturas/detalle-escritorio.png) | El detalle de un entrenamiento con sus ejercicios y calorías | Cypress 16.5.0, Chrome 158, 1280 × 1500 px |
+| ![Mi plan en escritorio](docs/capturas/mi-plan-escritorio.png) | Mi plan con el progreso de la semana y el historial | Cypress 16.5.0, Chrome 158, 1280 × 1500 px |
+| ![Lista en móvil](docs/capturas/lista-movil.png) | La lista en una columna | Cypress 16.5.0, Chrome 158, 375 × 2700 px (página completa) |
+| ![Detalle en móvil](docs/capturas/detalle-movil.png) | El detalle en móvil | Cypress 16.5.0, Chrome 158, 375 × 2700 px (página completa) |
+| ![Mi plan en móvil](docs/capturas/mi-plan-movil.png) | Mi plan en móvil | Cypress 16.5.0, Chrome 158, 375 × 2700 px (página completa) |
+| ![Salida de npm run e2e](docs/capturas/npm-run-e2e.png) | `npm run e2e`: 6 de 6 en Chrome 158 sin interfaz, sin reintentos | Salida real de la terminal, reproducida como imagen, 860 × 1020 px |
+| ![Interfaz de Cypress](docs/capturas/cypress-run-all-specs.png) | `npm run e2e:abrir` con "Run All Specs" en verde | Cypress 16.5.0, captura del autor |
+| ![Cobertura en la consola](docs/capturas/cobertura-consola.png) | `npm run test:coverage`: 300 pruebas y 100 % en las cuatro métricas | Salida real de la terminal, reproducida como imagen, 780 × 1760 px |
+| ![Cobertura en HTML](docs/capturas/cobertura-html.png) | El reporte HTML de Istanbul (`coverage/lcov-report/index.html`) | Chrome 158, 1280 × 1400 px |
 
 ## Solución de problemas
 
