@@ -1,0 +1,6 @@
+{
+  "entrenamientos": [
+    { "titulo": "Tabata express", "duracionMinutos": 20, "caloriasTotales": 115 },
+    { "titulo": "Carrera suave", "duracionMinutos": 30, "caloriasTotales": 275 }
+  ]
+}

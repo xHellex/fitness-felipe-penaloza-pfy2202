@@ -29,3 +29,17 @@ Cypress.Commands.add('tarjetasCoinciden', (esperados) => {
     expect(vistas).to.deep.equal(esperados)
   })
 })
+
+// Copia propia de los términos técnicos que no deben verse (como los fixtures, no se importa de src/ ni de test/)
+const TERMINOS_TECNICOS = /\b(devtools|service ?workers?|bypass|msw|graphql|api|fetch|mocks?|json|https?|status|endpoint|undefined|null|NaN)\b/i
+
+/** El texto del elemento no usa lenguaje técnico. */
+Cypress.Commands.add('sinLenguajeTecnico', { prevSubject: true }, (elemento) => {
+  expect(elemento.text(), 'texto para la persona').not.to.match(TERMINOS_TECNICOS)
+  return elemento
+})
+
+/** Los valores del resumen "Esta semana": sesiones, minutos y calorías. */
+Cypress.Commands.add('progresoDeLaSemana', () =>
+  cy.findByRole('region', { name: 'Esta semana' }).findAllByRole('definition').then((valores) => [...valores].map((valor) => valor.textContent)),
+)
