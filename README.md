@@ -504,8 +504,8 @@ Todas se tomaron el 11-12-2026 sobre el build de producción (`vite build` + `vi
 | ![Lista en móvil](docs/capturas/lista-movil.png) | La lista en una columna | Cypress 16.5.0, Chrome 158, 375 × 2700 px (página completa) |
 | ![Detalle en móvil](docs/capturas/detalle-movil.png) | El detalle en móvil | Cypress 16.5.0, Chrome 158, 375 × 2700 px (página completa) |
 | ![Mi plan en móvil](docs/capturas/mi-plan-movil.png) | Mi plan en móvil | Cypress 16.5.0, Chrome 158, 375 × 2700 px (página completa) |
-| ![Salida de npm run e2e](docs/capturas/npm-run-e2e.png) | `npm run e2e`: 6 de 6 en Chrome 158 sin interfaz, sin reintentos | Salida real de la terminal, reproducida como imagen, 860 × 1020 px |
-| ![Interfaz de Cypress](docs/capturas/cypress-run-all-specs.png) | `npm run e2e:abrir` con "Run All Specs" en verde | Cypress 16.5.0, captura del autor |
+| ![Salida de Cypress sin interfaz](docs/capturas/npm-run-e2e.png) | Lo mismo que `npm run e2e` (build, `vite preview` y `cypress run` en Chrome 158 sin interfaz), sin reintentos: 6 de 6. Se usó el puerto 4180 porque el 4173 estaba ocupado por la interfaz de Cypress abierta | Salida real de la terminal, reproducida como imagen, 900 × 1020 px |
+| ![Interfaz de Cypress](docs/capturas/cypress-run-all-specs.png) | `npm run e2e:abrir` con "Run All Specs": 6 de 6 en verde; a la derecha, el último paso del flujo móvil (375 × 812) | Cypress 16.5.0 con Chrome 158, tomada por el autor desde la carpeta del proyecto; 1568 × 769 px |
 | ![Cobertura en la consola](docs/capturas/cobertura-consola.png) | `npm run test:coverage`: 304 pruebas y 100 % en las cuatro métricas | Salida real de la terminal, reproducida como imagen, 780 × 1760 px |
 | ![Cobertura en HTML](docs/capturas/cobertura-html.png) | El reporte HTML de Istanbul (`coverage/lcov-report/index.html`) | Chrome 158, 1280 × 1400 px |
 
