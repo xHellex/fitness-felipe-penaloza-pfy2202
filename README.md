@@ -35,6 +35,7 @@ npm test                # Jest + React Testing Library
 npm run test:coverage   # con cobertura (umbral obligatorio del 90 %)
 npm run e2e             # Cypress sin interfaz, en Chrome
 npm run e2e:abrir       # la interfaz de Cypress
+npm run e2e:electron    # Cypress en Electron, sin necesitar Chrome
 ```
 
 ## Arranque de la aplicación
@@ -294,6 +295,9 @@ Cypress prueba el **build de producción** (`vite build` y `vite preview`) en Ch
 | `02-detalle.cy.js` | **Abre un entrenamiento y revisa sus ejercicios, repeticiones y calorías:** desde la lista filtrada, el encabezado (REST) y cada ejercicio (GraphQL) coinciden con el fixture: series por repeticiones (`3 × 12`) y por tiempo (`3 × 45 s`), descanso, calorías, total y equipamiento. "Volver" mantiene el filtro |
 | `03-plan.cy.js` | **Agrega entrenamientos al plan, registra una sesión y ve su progreso:** agrega 2 entrenamientos desde cada detalle (la tarjeta muestra entonces "En tu plan") → Mi plan → registra una sesión de cada uno → recarga → "Vaciar plan": Tab y Shift+Tab recorren los botones del diálogo, Escape lo cierra y devuelve el foco, y después se confirma. El progreso esperado (sesiones, minutos y calorías) **se calcula desde el fixture** |
 | `04-errores.cy.js` | **Se recupera de fallas del servicio y orienta ante un entrenamiento inexistente:** `?simular=servidor` → Reintentar → "Salir del modo demostración" → `?simular=red` → un detalle con `?simular=graphql` (el encabezado sigue visible) → `/entrenamientos/no-existe` (sin Reintentar y con un enlace a la lista). Cada mensaje se revisa **sin lenguaje técnico** |
+| `05-movil.cy.js` | **Navega en móvil con el historial y una recarga directa:** con `iphone-x`, Inicio → lista → detalle → Mi plan desde la cabecera → Atrás, Atrás y Adelante → recarga el detalle → una ruta inexistente. En ninguna vista hay desplazamiento horizontal (`cy.sinDesplazamientoHorizontal()`). **Al recargar el detalle al que se llegó desde la lista**, el encabezado está mientras los ejercicios todavía dicen "Cargando ejercicios…", y Resource Timing confirma 0 peticiones REST y 1 GraphQL |
+
+**Resultado:** 6 de 6 pruebas, **sin reintentos** (`CYPRESS_RETRIES=0`), en Chrome y en Electron. La configuración permite un reintento solo en CI (`retries.runMode: 1`), por si el servidor tarda en arrancar; en la corrida de verificación no se usó.
 
 **Reglas de las E2E:**
 
@@ -301,6 +305,7 @@ Cypress prueba el **build de producción** (`vite build` y `vite preview`) en Ch
 - **Sin `cy.wait(ms)` ni `cy.intercept`.** Las pruebas esperan lo que ve la persona, y usan las respuestas reales de MSW. El lint lo impide: `cypress/no-unnecessary-waiting` del plugin y una regla propia (`no-restricted-properties`) para `cy.intercept`. Se comprobó con un archivo temporal.
 - **Fixtures propios, escritos a mano** (`cypress/fixtures/`). Ninguna prueba de Cypress importa `src/`. Si las E2E leyeran los mismos datos del mock, un cambio accidental en el mock pasaría sin que nadie lo notara. **Se comprobó:** al cambiar en el mock las repeticiones de "Flexiones de brazos" (de 12 a 15), el flujo 2 falló con "expected … to contain '3 × 12'". Al cambiar la duración de "Carrera suave" (de 30 a 35 minutos), el flujo 1 falló con un diff que mostraba la tarjeta con "35 min".
 - **Cada flujo falla si se rompe lo que comprueba.** Además de las dos pruebas de los fixtures: al cambiar en el mock las calorías de un ejercicio de Tabata (de 60 a 61), el flujo 3 falló con "expected ['2', '50 min', '391 kcal'] to deeply equal ['2', '50 min', '390 kcal']". Al poner "(API)" en el título de un error, el flujo 4 falló por lenguaje técnico.
+- **La recarga del flujo 5 detecta si se pierde `location.state`.** Al hacer que el detalle lo ignore, el encabezado espera la respuesta REST (500 ms en el navegador), que llega a la par que los ejercicios, y el flujo falla porque ya no hay un momento con el encabezado visible y los ejercicios cargando.
 - **El diálogo y Tab.** El flujo 3 comprueba que el diálogo es modal (`:modal`), así que el navegador deja inerte el resto de la página. También comprueba que Tab y Shift+Tab se mueven entre sus dos botones. No comprueba un Tab más allá del último botón: la app corre en un iframe del runner de Cypress, y el foco saldría hacia el runner (en un navegador normal, hacia la barra de direcciones), donde ya no hay nada que revisar en la página.
 - **Selectores:** primero por rol y por etiqueta (`findByRole`, `findByLabelText`), como lo usaría una persona. `data-testid` solo en lo que se repite y no tiene un nombre propio: cada tarjeta (`tarjeta-entrenamiento`) y cada fila (`fila-ejercicio`, `fila-plan`, `fila-sesion`). Dentro de cada una se vuelve a buscar por rol y texto.
 - **Teclado real** con `cypress-real-events` (`realPress`), por el protocolo de Chrome, no con eventos simulados.

@@ -12,7 +12,8 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "e2e": "npm run build && start-server-and-test preview http://localhost:4173 \"cypress run --browser chrome\"",
-    "e2e:abrir": "npm run build && start-server-and-test preview http://localhost:4173 \"cypress open --e2e --browser chrome\""
+    "e2e:abrir": "npm run build && start-server-and-test preview http://localhost:4173 \"cypress open --e2e --browser chrome\"",
+    "e2e:electron": "npm run build && start-server-and-test preview http://localhost:4173 \"cypress run --browser electron\""
   },
   "dependencies": {
     "@apollo/client": "^4.3.8",
