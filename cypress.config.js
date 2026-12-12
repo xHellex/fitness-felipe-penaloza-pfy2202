@@ -11,7 +11,7 @@ export default defineConfig({
     video: false,
     // Un reintento solo sin interfaz (CI); en la interfaz un fallo se ve al tiro
     retries: { runMode: 1, openMode: 0 },
-    // Botón "Run All Specs" en la interfaz (npm run e2e:abrir): corre los 7 archivos seguidos
+    // Botón "Run All Specs" en la interfaz (npm run e2e:abrir): corre los 6 archivos seguidos
     experimentalRunAllSpecs: true,
   },
 })
