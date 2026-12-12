@@ -18,8 +18,11 @@ export function traducirErrorGraphql(error) {
     else if (statusCode >= 500) tipo = 'servidor'
     return new ErrorApi(tipo, { status: statusCode, causa: error })
   }
-  // El cuerpo no era JSON (por ejemplo, un index.html)
-  if (ServerParseError.is(error)) return new ErrorApi('respuesta', { status: error.statusCode, causa: error })
+  // El cuerpo no era JSON. Si es HTML, es el index.html: la API simulada no respondió
+  if (ServerParseError.is(error)) {
+    const tipo = error.response.headers.get('content-type')?.includes('text/html') ? 'sin-servicio' : 'respuesta'
+    return new ErrorApi(tipo, { status: error.statusCode, causa: error })
+  }
   // Fetch rechazado: la petición no llegó
   return new ErrorApi('red', { causa: error })
 }

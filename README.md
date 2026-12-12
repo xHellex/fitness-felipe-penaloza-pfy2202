@@ -9,8 +9,8 @@ Aplicación React para seguir entrenamientos: la lista llega por una API REST si
 
 | Comprobación | Resultado |
 | :--- | :--- |
-| Pruebas de Jest + React Testing Library | **300 de 300**, en 37 archivos |
-| Cobertura (`npm run test:coverage`) | **100 %** en sentencias (525/525), ramas (371/371), funciones (173/173) y líneas (438/438), con **umbral obligatorio del 90 %** |
+| Pruebas de Jest + React Testing Library | **303 de 303**, en 37 archivos |
+| Cobertura (`npm run test:coverage`) | **100 %** en sentencias (527/527), ramas (375/375), funciones (173/173) y líneas (441/441), con **umbral obligatorio del 90 %** |
 | Pruebas E2E con Cypress 16.5.0 | **6 de 6** (5 flujos + 1 de humo), sin reintentos, en Chrome 158 y en Electron |
 | `npm run lint` | Sin errores ni avisos |
 | `npm run build` | Compila (ver [la nota del tamaño](#nota-el-aviso-de-tamaño-del-build)) |
@@ -53,6 +53,7 @@ Se actualiza en el mismo commit que cambia las pruebas.
 | 11-12-2026 | Esqueleto accesible y lista anterior con el error | 228 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 11-12-2026 | Mi plan: registrar y seguir (F8) | 293 | 100 % | 100 % | 100 % | 100 % | 90 % |
 | 11-12-2026 | Insignia "En tu plan" y progreso en el inicio | 300 | 100 % | 100 % | 100 % | 100 % | 90 % |
+| 11-12-2026 | Un 200 en HTML en la API es `sin-servicio` | 303 | 100 % | 100 % | 100 % | 100 % | 90 % |
 
 ## Comandos
 
@@ -129,8 +130,8 @@ MSW responde la API en el navegador (Service Worker) y en las pruebas de Jest (N
 | `servidor` | Un 5xx, con o sin cuerpo JSON | Sí |
 | `red` | La petición no llega | Sí |
 | `no-encontrado` | Un 404 con el mensaje JSON de la API | No |
-| `sin-servicio` | Un 404 sin JSON: lo respondió el hosting porque la API simulada no está activa | No (se pide recargar) |
-| `respuesta` | Un cuerpo que no es JSON, una forma inesperada o un 4xx distinto de 404 | No |
+| `sin-servicio` | Un 404 sin JSON (lo respondió el hosting) o un 200 en HTML (el `index.html`): la API simulada no está activa, por ejemplo después de una recarga forzada | No (se pide recargar) |
+| `respuesta` | Un cuerpo que no es JSON ni HTML, una forma inesperada o un 4xx distinto de 404 | No |
 
 Cada tipo tiene un título, un detalle y una sugerencia **sin términos técnicos**: una prueba recorre todos los tipos con la lista de `test/lenguaje.js`. Aparte tiene una `ayudaTecnica`, que solo va al registro (`registrarErrorApi`, en la consola de desarrollo) y nunca a la pantalla.
 
@@ -200,7 +201,8 @@ query DetalleEntrenamiento($id: ID!) {
 | Un status 5xx | `ServerError` | `servidor` | Sí |
 | La red caída | Falla del `fetch` | `red` | Sí |
 | 404 o 405 (en Pages, sin la API simulada, `/graphql` no existe o no acepta POST) | `ServerError` | `sin-servicio` | No |
-| Un 200 que no es JSON | `ServerParseError` | `respuesta` | No |
+| Un 200 en HTML (el `index.html`, sin la API simulada) | `ServerParseError` | `sin-servicio` | No |
+| Un 200 que no es JSON ni HTML | `ServerParseError` | `respuesta` | No |
 | `entrenamiento: null` | (no es error de Apollo; lo detecta `interpretarDetalle`) | `no-encontrado` | No |
 
 **Un cliente Apollo nuevo por prueba.** `crearClienteApollo()` entrega un cliente con su propia caché cada vez. Una prueba muestra por qué: un cliente ya usado responde desde su caché sin hacer ninguna petición, aunque el servicio esté caído, mientras que un cliente nuevo sí pide los datos y recibe el error.
@@ -326,7 +328,7 @@ En la lista, al cambiar de categoría se sigue viendo la lista anterior hasta qu
 
 ## Pruebas
 
-**Organización.** Cada prueba vive junto a su archivo (`Componente.test.jsx` al lado de `Componente.jsx`): 37 archivos de Jest con 300 pruebas.
+**Organización.** Cada prueba vive junto a su archivo (`Componente.test.jsx` al lado de `Componente.jsx`): 37 archivos de Jest con 303 pruebas.
 
 | Capa | Archivos | Qué prueban | Herramientas |
 | :--- | :-: | :--- | :--- |
@@ -353,11 +355,11 @@ En la lista, al cambiar de categoría se sigue viendo la lista anterior hasta qu
 | :--- | :--- | :--- |
 | Servicio caído (REST 5xx) | `?simular=servidor` o un handler con 500 | Mensaje claro con Reintentar, y Reintentar vuelve a pedir |
 | Sin conexión | `?simular=red` o `HttpResponse.error()` | "Sin conexión", con Reintentar |
-| Respuesta con forma inesperada o que no es JSON | `?simular=forma` o un handler con texto | "Información incompleta", sin Reintentar |
+| Respuesta con forma inesperada o que no es JSON ni HTML | `?simular=forma` o un handler con texto | "Información incompleta", sin Reintentar |
 | Lista vacía | `?categoria=natacion` | Estado vacío con una acción |
 | Error GraphQL, 5xx o red en el detalle | `?simular=graphql` o handlers de prueba | El encabezado REST sigue visible y los ejercicios muestran el error |
 | Entrenamiento inexistente | `/entrenamientos/no-existe` | Sin Reintentar, con un enlace a la lista |
-| Sin la API simulada (404 del hosting) | Un 404 sin JSON | "Recarga la página", sin Reintentar |
+| Sin la API simulada (404 del hosting, o el `index.html` tras una recarga forzada) | Un 404 sin JSON o un 200 en HTML | "Recarga la página", sin Reintentar |
 | Cambio de categoría que falla | Un handler que falla la segunda vez | La lista anterior sigue a la vista bajo el error |
 | Arranque sin Service Worker o con MSW fallido | Dependencias inyectadas en `iniciarAplicacion` | `FallaArranque` en vez de una pantalla en blanco |
 | Plan guardado dañado, de otra versión o almacenamiento bloqueado | `localStorage` de prueba | Plan vacío, fallo registrado, la app no se rompe |
@@ -432,9 +434,9 @@ Se mide todo `src/`, también los archivos que ninguna prueba importa. Solo se e
 | `src/mocks/browser.js` | Crea el worker de MSW, que solo existe en el navegador | En Jest se usa `src/mocks/node.js` (`setupServer`) con **los mismos handlers**, que sí se miden. Las pruebas de Cypress usan el worker real |
 | `src/config/entorno.js` | Lee `import.meta.env` de Vite, que Jest no entiende. En las pruebas se reemplaza por `test/entorno.jest.js`, así que nunca se ejecuta | Contiene **solo lecturas** de `import.meta.env`, sin lógica. Cualquier valor que se calcule a partir del entorno va en una función que recibe el entorno como parámetro y tiene su prueba |
 
-**Revisión de cobertura (F9).** `npm run test:coverage` da **100 % en las cuatro métricas**: 525 de 525 sentencias, 371 de 371 ramas, 173 de 173 funciones y 438 de 438 líneas. No hay ramas inalcanzables que documentar, ni comentarios `istanbul ignore` en el código: las únicas exclusiones son los 3 archivos de la tabla.
+**Revisión de cobertura (F9).** `npm run test:coverage` da **100 % en las cuatro métricas**: 527 de 527 sentencias, 375 de 375 ramas, 173 de 173 funciones y 441 de 441 líneas. No hay ramas inalcanzables que documentar, ni comentarios `istanbul ignore` en el código: las únicas exclusiones son los 3 archivos de la tabla.
 
-**El umbral del 90 % corta.** Como la cobertura real es 100 %, no se puede probar fijando un umbral por encima del valor real. Por eso se probó al revés, sin tocar `jest.config.js`: se agregó un archivo temporal con 70 funciones sin pruebas. Con las 300 pruebas pasando, Jest informó que las sentencias (78,94 %), las líneas (86,22 %) y las funciones (71,19 %) no alcanzaban el 90 %, y `npm run test:coverage` terminó con el código 1. Así falla también el job de GitHub Actions, que corre ese mismo comando. Sin el archivo, el código volvió a 0.
+**El umbral del 90 % corta.** Como la cobertura real es 100 %, no se puede probar fijando un umbral por encima del valor real. Por eso se probó al revés, sin tocar `jest.config.js`: se agregó un archivo temporal con 70 funciones sin pruebas. Con las 300 pruebas que había entonces pasando, Jest informó que las sentencias (78,94 %), las líneas (86,22 %) y las funciones (71,19 %) no alcanzaban el 90 %, y `npm run test:coverage` terminó con el código 1. Así falla también el job de GitHub Actions, que corre ese mismo comando. Sin el archivo, el código volvió a 0.
 
 **Cobertura no es calidad.** El 100 % solo dice que cada línea se ejecutó en alguna prueba, no que una prueba falle si esa línea se rompe. Eso se comprueba aparte, rompiendo el código a propósito (ver [Cómo se comprobó que las pruebas detectan errores](#cómo-se-comprobó-que-las-pruebas-detectan-errores)): varias líneas cubiertas no hacían fallar ninguna prueba hasta que se corrigieron las pruebas.
 
@@ -502,7 +504,7 @@ Todas se tomaron el 11-12-2026 sobre el build de producción (`vite build` + `vi
 | ![Mi plan en móvil](docs/capturas/mi-plan-movil.png) | Mi plan en móvil | Cypress 16.5.0, Chrome 158, 375 × 2700 px (página completa) |
 | ![Salida de npm run e2e](docs/capturas/npm-run-e2e.png) | `npm run e2e`: 6 de 6 en Chrome 158 sin interfaz, sin reintentos | Salida real de la terminal, reproducida como imagen, 860 × 1020 px |
 | ![Interfaz de Cypress](docs/capturas/cypress-run-all-specs.png) | `npm run e2e:abrir` con "Run All Specs" en verde | Cypress 16.5.0, captura del autor |
-| ![Cobertura en la consola](docs/capturas/cobertura-consola.png) | `npm run test:coverage`: 300 pruebas y 100 % en las cuatro métricas | Salida real de la terminal, reproducida como imagen, 780 × 1760 px |
+| ![Cobertura en la consola](docs/capturas/cobertura-consola.png) | `npm run test:coverage`: 303 pruebas y 100 % en las cuatro métricas | Salida real de la terminal, reproducida como imagen, 780 × 1760 px |
 | ![Cobertura en HTML](docs/capturas/cobertura-html.png) | El reporte HTML de Istanbul (`coverage/lcov-report/index.html`) | Chrome 158, 1280 × 1400 px |
 
 ## Solución de problemas

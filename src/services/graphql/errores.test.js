@@ -50,7 +50,8 @@ describe('traducirErrorGraphql con los errores reales de Apollo, a la tabla de m
     ['la red caída', () => HttpResponse.error(), 'red', true],
     ['un 404 en HTML del hosting', () => new HttpResponse('<html></html>', { status: 404, headers: { 'content-type': 'text/html' } }), 'sin-servicio', false],
     ['un 405 (Pages no acepta POST)', () => new HttpResponse('', { status: 405 }), 'sin-servicio', false],
-    ['un 200 que no es JSON', () => new HttpResponse('<html></html>', { headers: { 'content-type': 'text/html' } }), 'respuesta', false],
+    ['un 200 en HTML (el index.html, sin la API simulada)', () => new HttpResponse('<html></html>', { headers: { 'content-type': 'text/html; charset=utf-8' } }), 'sin-servicio', false],
+    ['un 200 que no es JSON ni HTML', () => new HttpResponse('ok', { headers: { 'content-type': 'text/plain' } }), 'respuesta', false],
   ])('%s → %s, con su mensaje de la tabla (Reintentar: %s)', async (_caso, resolver, tipo, reintento) => {
     if (resolver) respondeGraphql(resolver)
     const context = resolver ? undefined : { headers: { 'x-simular': 'graphql' } }

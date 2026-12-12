@@ -57,10 +57,25 @@ describe('obtenerJSON', () => {
     await expect(obtenerJSON('api/prueba')).rejects.toMatchObject({ tipo: 'respuesta', status: 400 })
   })
 
-  test('un 200 cuyo cuerpo no es JSON → respuesta', async () => {
+  test('un 200 en HTML (el index.html, porque la API simulada no respondió) → sin-servicio, sin Reintentar', async () => {
     conRespuesta(HttpResponse.html('<!doctype html><p>index</p>'))
 
+    const error = await obtenerJSON('api/prueba').catch((e) => e)
+
+    expect(error).toMatchObject({ tipo: 'sin-servicio', status: 200 })
+    expect(permiteReintento(error)).toBe(false)
+  })
+
+  test('un 200 cuyo cuerpo no es JSON ni HTML → respuesta', async () => {
+    conRespuesta(HttpResponse.text('ok'))
+
     await expect(obtenerJSON('api/prueba')).rejects.toMatchObject({ tipo: 'respuesta', status: 200 })
+  })
+
+  test('un 200 con JSON de forma inesperada se entrega igual: lo valida el servicio', async () => {
+    conRespuesta(HttpResponse.json({ datos: 'inesperado' }))
+
+    expect(await obtenerJSON('api/prueba')).toEqual({ datos: 'inesperado' })
   })
 
   test('cancelar antes de que llegue la respuesta se propaga como AbortError, no como error para la persona', async () => {

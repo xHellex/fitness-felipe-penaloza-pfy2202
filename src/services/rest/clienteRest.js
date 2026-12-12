@@ -44,6 +44,8 @@ export async function obtenerJSON(ruta, { params, signal } = {}) {
     return await respuesta.json()
   } catch (error) {
     if (error.name === 'AbortError') throw error
-    throw new ErrorApi('respuesta', { status: respuesta.status, causa: error })
+    // Un 200 en HTML es el index.html: la API simulada no respondió (por ejemplo, tras una recarga forzada)
+    const tipo = respuesta.headers.get('content-type')?.includes('text/html') ? 'sin-servicio' : 'respuesta'
+    throw new ErrorApi(tipo, { status: respuesta.status, causa: error })
   }
 }
