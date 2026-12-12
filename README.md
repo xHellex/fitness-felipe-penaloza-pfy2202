@@ -14,8 +14,9 @@ Aplicación React para seguir entrenamientos: la lista llega por una API REST si
 | Pruebas E2E con Cypress 16.5.0 | **6 de 6** (5 flujos + 1 de humo), sin reintentos, en Chrome 158 y en Electron |
 | `npm run lint` | Sin errores ni avisos |
 | `npm run build` | Compila (ver [la nota del tamaño](#nota-el-aviso-de-tamaño-del-build)) |
+| GitHub Actions (`.github/workflows/pruebas.yml`) | **Los dos trabajos en verde** el 11-12-2026: "Lint y Jest con cobertura" (304 pruebas, 100 %) y "Cypress (Chrome)" (6 de 6 en Chrome 158, sin reintentos). [Ver la ejecución](https://github.com/xHellex/fitness-felipe-penaloza-pfy2202/actions/runs/48919432626) |
 
-Todo se corrió en el PC del autor (Windows 10, Node 22.23.2). El workflow de GitHub Actions (`.github/workflows/pruebas.yml`) corre lint, Jest con cobertura y Cypress en Chrome en cada push; su resultado se verá en el repositorio publicado.
+Las primeras filas se corrieron en el PC del autor (Windows 10, Node 22.23.2). El workflow de GitHub Actions corre lo mismo en Ubuntu, con Node 22, en cada push: así se comprueba que las pruebas no dependen del PC del autor.
 
 ## Pauta: dónde se demuestra cada criterio
 
