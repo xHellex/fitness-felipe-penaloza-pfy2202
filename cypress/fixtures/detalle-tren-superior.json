@@ -1,0 +1,14 @@
+{
+  "titulo": "Fuerza de tren superior",
+  "categoria": "Fuerza",
+  "nivel": "Intermedio",
+  "duracion": "45 min",
+  "caloriasTotales": "140 kcal",
+  "equipamiento": "Mancuernas, Banco o silla firme",
+  "ejercicios": [
+    { "nombre": "Flexiones de brazos", "series": "3 × 12", "descanso": "Descanso 1 min", "calorias": "45 kcal" },
+    { "nombre": "Remo con mancuerna", "series": "3 × 10", "descanso": "Descanso 1 min", "calorias": "40 kcal" },
+    { "nombre": "Press de hombros", "series": "3 × 10", "descanso": "Descanso 1 min", "calorias": "35 kcal" },
+    { "nombre": "Plancha", "series": "3 × 45 s", "descanso": "Descanso 30 s", "calorias": "20 kcal" }
+  ]
+}

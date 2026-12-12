@@ -1,0 +1,12 @@
+[
+  { "titulo": "Carrera suave", "categoria": "Cardio", "duracion": "30 min" },
+  { "titulo": "Intervalos en bicicleta", "categoria": "Cardio", "duracion": "40 min" },
+  { "titulo": "Fuerza de tren superior", "categoria": "Fuerza", "duracion": "45 min" },
+  { "titulo": "Piernas y glúteos", "categoria": "Fuerza", "duracion": "50 min" },
+  { "titulo": "Cuerpo completo con mancuernas", "categoria": "Fuerza", "duracion": "40 min" },
+  { "titulo": "Tabata express", "categoria": "HIIT", "duracion": "20 min" },
+  { "titulo": "HIIT quema total", "categoria": "HIIT", "duracion": "25 min" },
+  { "titulo": "Yoga para la flexibilidad", "categoria": "Flexibilidad", "duracion": "35 min" },
+  { "titulo": "Estiramientos de oficina", "categoria": "Flexibilidad", "duracion": "15 min" },
+  { "titulo": "Movilidad de caderas y columna", "categoria": "Movilidad", "duracion": "20 min" }
+]

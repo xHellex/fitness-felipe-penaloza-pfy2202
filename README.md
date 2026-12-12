@@ -290,11 +290,15 @@ Cypress prueba el **build de producción** (`vite build` y `vite preview`) en Ch
 | Archivo | Prueba |
 | :--- | :--- |
 | `00-humo.cy.js` | La portada y la lista llegan desde la API simulada. Va primero y confirma la configuración |
+| `01-explorar.cy.js` | **Explora los entrenamientos y los filtra por categoría y título:** Inicio → lista → "Fuerza" (con `?categoria=fuerza` en la URL) → busca "GLUTEOS" → "Natación", sin entrenamientos → "Ver todas las categorías". Las tarjetas coinciden con el fixture en título, categoría y duración |
+| `02-detalle.cy.js` | **Abre un entrenamiento y revisa sus ejercicios, repeticiones y calorías:** desde la lista filtrada, el encabezado (REST) y cada ejercicio (GraphQL) coinciden con el fixture: series por repeticiones (`3 × 12`) y por tiempo (`3 × 45 s`), descanso, calorías, total y equipamiento. "Volver" mantiene el filtro |
 
 **Reglas de las E2E:**
 
 - **La consola sin errores en todos los flujos.** `cypress/support/e2e.js` espía `console.error` en cada página que carga la app (también después de `cy.reload()`). Al terminar cada prueba, la hace fallar si la app lo llamó. `console.warn` no cuenta: en el modo demostración la app registra ahí las fallas simuladas, a propósito. Se comprobó con una prueba temporal: un `console.warn` pasa, un `console.error` falla, también después de recargar.
 - **Sin `cy.wait(ms)` ni `cy.intercept`.** Las pruebas esperan lo que ve la persona, y usan las respuestas reales de MSW. El lint lo impide: `cypress/no-unnecessary-waiting` del plugin y una regla propia (`no-restricted-properties`) para `cy.intercept`. Se comprobó con un archivo temporal.
+- **Fixtures propios, escritos a mano** (`cypress/fixtures/`). Ninguna prueba de Cypress importa `src/`. Si las E2E leyeran los mismos datos del mock, un cambio accidental en el mock pasaría sin que nadie lo notara. **Se comprobó:** al cambiar en el mock las repeticiones de "Flexiones de brazos" (de 12 a 15), el flujo 2 falló con "expected … to contain '3 × 12'". Al cambiar la duración de "Carrera suave" (de 30 a 35 minutos), el flujo 1 falló con un diff que mostraba la tarjeta con "35 min".
+- **Selectores:** primero por rol y por etiqueta (`findByRole`, `findByLabelText`), como lo usaría una persona. `data-testid` solo en lo que se repite y no tiene un nombre propio: cada tarjeta (`tarjeta-entrenamiento`) y cada fila (`fila-ejercicio`, `fila-plan`, `fila-sesion`). Dentro de cada una se vuelve a buscar por rol y texto.
 - **Teclado real** con `cypress-real-events` (`realPress`), por el protocolo de Chrome, no con eventos simulados.
 
 ## Linting
